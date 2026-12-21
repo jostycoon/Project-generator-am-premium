@@ -1,3 +1,14 @@
+const response = await fetch("https://am-api-service.vercel.app/api/send-link", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "x-api-key": "AUTH_SEND_API_KEY"
+  },
+  body: JSON.stringify({"email":"user@example.com"})
+});
+const data = await response.json();
+console.log(data);
+
 const { getProviderConfig, postProviderJson, sendJson } = require("../../lib/auth-provider");
 
 module.exports = async function handler(req, res) {
