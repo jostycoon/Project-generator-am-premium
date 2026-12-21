@@ -1,14 +1,3 @@
-const response = await fetch("https://am-api-service.vercel.app/api/verify-link", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-    "x-api-key": "AUTH_VERIFY_API_KEY"
-  },
-  body: JSON.stringify({"email":"user@example.com","magicLink":"https://alightcreative.com/auth_action/?mode=signIn&oobCode=..."})
-});
-const data = await response.json();
-console.log(data);
-
 const { getProviderConfig, postProviderJson, sendJson } = require("../../lib/auth-provider");
 
 const MAGIC_CODE_PARAM_NAMES = ["oobCode", "code", "token", "actionCode"];
