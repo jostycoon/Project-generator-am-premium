@@ -1,0 +1,13 @@
+{
+  "name": "generator-am-prem-jostycoon",
+  "version": "1.12.0",
+  "private": true,
+  "description": "Generator AM Prem Jostycoon — Midnight Navy Liquid Glass Edition",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "check": "node --check script.js && node --check lib/auth-provider.js && node --check api/amv2/send.js && node --check api/amv2/verif.js && node --check api/amv2/status.js && node --check api/page.js",
+    "test": "node test-api-routes.js && node test-magic-link.js && node test-og-page.js && node test-frontend.js && node test-security.js"
+  }
+}
