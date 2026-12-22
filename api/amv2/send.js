@@ -30,8 +30,7 @@ module.exports = async function handler(req, res) {
       headers: {
         "Content-Type": "application/json",
         "Accept": "application/json",
-        "apikey": config.publishableKey,
-        "Authorization": "Bearer " + config.publishableKey
+        "apikey": config.publishableKey
       },
       body: JSON.stringify({ email, create_user: false }),
       cache: "no-store",
@@ -62,15 +61,45 @@ module.exports = async function handler(req, res) {
   }
 
   if (!response.ok) {
+    let providerError = {};
+    try {
+      providerError = await response.json();
+    } catch (_) {
+      providerError = {};
+    }
+
+    // Log only provider status/code; never log email, API key, or request body.
+    const providerCode = typeof providerError.code === "string"
+      ? providerError.code
+      : typeof providerError.error_code === "string"
+        ? providerError.error_code
+        : "UNKNOWN";
+    console.error("[SUPABASE AUTH SEND REJECTED]", {
+      status: response.status,
+      code: providerCode
+    });
+
     const rateLimited = response.status === 429;
+    let message;
+    if (rateLimited) {
+      message = "Batas pengiriman email tercapai. Tunggu sebelum mencoba lagi.";
+    } else if (providerCode === "email_not_found" || providerCode === "user_not_found") {
+      message = "Email belum terdaftar. Pastikan email yang dimasukkan sudah memiliki akun.";
+    } else if (providerCode === "email_address_not_authorized" || providerCode === "smtp_not_configured") {
+      message = "Layanan email Supabase belum diizinkan atau SMTP belum dikonfigurasi.";
+    } else if (providerCode === "redirect_to_not_allowed" || providerCode === "validation_failed") {
+      message = "URL Redirect belum diizinkan di pengaturan Supabase Auth.";
+    } else if (response.status >= 500) {
+      message = "Supabase Auth sedang mengalami gangguan. Coba lagi nanti.";
+    } else {
+      message = "Supabase menolak permintaan. Periksa email terdaftar, Email Auth, SMTP, dan URL Redirect.";
+    }
+
     return sendJson(res, rateLimited ? 429 : (response.status >= 500 ? 502 : 400), {
       status: false,
       code: rateLimited ? "SUPABASE_RATE_LIMITED" : "SUPABASE_SEND_REJECTED",
-      message: rateLimited
-        ? "Batas pengiriman email tercapai. Tunggu sebelum mencoba lagi."
-        : response.status >= 500
-          ? "Supabase Auth sedang mengalami gangguan."
-          : "Supabase menolak permintaan. Periksa pengaturan Email Auth dan URL Redirect."
+      providerCode,
+      message
     });
   }
 
