@@ -68,12 +68,13 @@ module.exports = async function handler(req, res) {
       providerError = {};
     }
 
-    // Log only provider status/code; never log email, API key, or request body.
     const providerCode = typeof providerError.code === "string"
       ? providerError.code
       : typeof providerError.error_code === "string"
         ? providerError.error_code
         : "UNKNOWN";
+
+    // Log only provider status/code; never log email, API key, or request body.
     console.error("[SUPABASE AUTH SEND REJECTED]", {
       status: response.status,
       code: providerCode
@@ -82,11 +83,12 @@ module.exports = async function handler(req, res) {
     const rateLimited = response.status === 429;
     let message;
     if (providerCode === "otp_disabled") {
-      message = "Metode masuk email/OTP sedang dinonaktifkan di Supabase. Aktifkan Email Provider pada Authentication > Sign In / Providers > Email, lalu coba lagi.";
+      // With create_user:false, Supabase can return otp_disabled when the
+      // address has no existing Auth user ("Signups not allowed for otp").
+      // Keep the public response generic to avoid account enumeration.
+      message = "Permintaan masuk tidak dapat diproses. Pastikan akun sudah terdaftar dan Email Provider aktif.";
     } else if (rateLimited) {
       message = "Batas pengiriman email tercapai. Tunggu sebelum mencoba lagi.";
-    } else if (providerCode === "email_not_found" || providerCode === "user_not_found") {
-      message = "Email belum terdaftar. Pastikan email yang dimasukkan sudah memiliki akun.";
     } else if (providerCode === "email_address_not_authorized" || providerCode === "smtp_not_configured") {
       message = "Layanan email Supabase belum diizinkan atau SMTP belum dikonfigurasi.";
     } else if (providerCode === "redirect_to_not_allowed" || providerCode === "validation_failed") {
@@ -99,7 +101,7 @@ module.exports = async function handler(req, res) {
 
     return sendJson(res, rateLimited ? 429 : (response.status >= 500 ? 502 : 400), {
       status: false,
-      code: providerCode === "otp_disabled" ? "SUPABASE_OTP_DISABLED" :
+      code: providerCode === "otp_disabled" ? "SUPABASE_OTP_UNAVAILABLE" :
         rateLimited ? "SUPABASE_RATE_LIMITED" : "SUPABASE_SEND_REJECTED",
       providerCode,
       message
@@ -108,7 +110,6 @@ module.exports = async function handler(req, res) {
 
   return sendJson(res, 200, {
     status: true,
-    message: "Jika email terdaftar, tautan masuk akan dikirim. Periksa inbox dan folder spam.",
-    result: { email }
+    message: "Jika email terdaftar, tautan masuk akan dikirim. Periksa inbox dan folder spam."
   });
 };
