@@ -1,6 +1,17 @@
 const { getAuthConfig, getDb, hashToken, sendJson } = require("../../lib/auth-config");
 const { getSessionToken, clearSessionCookie } = require("../../lib/session");
 
+function getRequestOrigin(req) {
+  const rawHost = String(req.headers?.["x-forwarded-host"] || req.headers?.host || "")
+    .split(",")[0].trim().toLowerCase();
+  if (!rawHost || /[^a-z0-9.:-]/.test(rawHost)) return null;
+  const isLocal = rawHost.startsWith("localhost:") || rawHost === "localhost" ||
+    rawHost.startsWith("127.0.0.1:");
+  const forwardedProto = String(req.headers?.["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
+  const protocol = isLocal ? "http" : (forwardedProto === "http" ? "http" : "https");
+  return `${protocol}://${rawHost}`;
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -12,7 +23,8 @@ module.exports = async function handler(req, res) {
   if (origin) {
     let originValue = "";
     try { originValue = new URL(origin).origin; } catch (_) {}
-    if (!config.appConfigured || originValue !== config.appBaseUrl) {
+    const requestOrigin = getRequestOrigin(req);
+    if (!requestOrigin || originValue !== requestOrigin) {
       return sendJson(res, 403, {
         status: false,
         code: "ORIGIN_NOT_ALLOWED",
@@ -42,7 +54,8 @@ module.exports = async function handler(req, res) {
 
   try {
     const tokenHash = hashToken(rawToken, config.tokenSecret);
-    await getDb()`UPDATE public.jostycoon_sessions
+    const sql = getDb();
+    await sql`UPDATE public.jostycoon_sessions
       SET revoked_at = COALESCE(revoked_at, NOW())
       WHERE token_hash = ${tokenHash}`;
     clearSessionCookie(res);
@@ -56,3 +69,5 @@ module.exports = async function handler(req, res) {
     });
   }
 };
+
+module.exports.getRequestOrigin = getRequestOrigin;
