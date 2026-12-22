@@ -1,99 +1,138 @@
-<!DOCTYPE html>
-<html lang="id">
+<!doctype html>
+<html lang="id" class="js-enabled">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Generator AM Prem Jostycoon</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07152F">
+<title>Generator AM Prem Jostycoon</title>
+<meta name="description" content="Generator AM Prem Jostycoon — ruang autentikasi akun dengan tampilan liquid glass dan jam dunia.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Generator AM Prem Jostycoon">
+<meta property="og:title" content="Generator AM Prem Jostycoon">
+<meta property="og:description" content="Jostycoon Project — ruang autentikasi akun dengan tampilan liquid glass.">
+<meta property="og:image" content="/assets/og-jostycoon.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Generator AM Prem Jostycoon">
+<meta name="twitter:description" content="Jostycoon Project — ruang autentikasi akun dengan tampilan liquid glass.">
+<meta name="twitter:image" content="/assets/og-jostycoon.jpg">
+<link rel="icon" href="./assets/og-jostycoon.jpg">
+<link rel="preload" as="image" href="./assets/yuki-background.jpg" fetchpriority="high">
+<link rel="stylesheet" href="./style.css">
+<script>document.documentElement.classList.add('js-enabled');</script>
 </head>
 <body>
-  <div class="app-container">
-    <!-- Header -->
-    <header class="header">
-      <div class="header-top">
-        <span class="brand">JOSTYCOON PROJECT</span>
-        <span id="apiStatusBadge" class="api-badge">MEMERIKSA API</span>
-      </div>
-      <h1>GENERATOR <br>AM PREM JOSTYCOON</h1>
-      <p class="subtitle">Autentikasi akun dalam satu ruang yang sederhana.</p>
-      <a href="#dashboard" class="dashboard-link">Buka dashboard ↘</a>
-      <div class="version">JOSTYCOON · AM V1.12</div>
-    </header>
+<div class="backdrop" aria-hidden="true"></div>
+<div class="backdrop-shade" aria-hidden="true"></div>
+<div class="ambient ambient-one" aria-hidden="true"></div>
+<div class="ambient ambient-two" aria-hidden="true"></div>
 
-    <!-- World Clock -->
-    <section class="world-clock">
-      <h2>Waktu dunia</h2>
-      <div class="clock-grid">
-        <div class="clock-card">
-          <span class="clock-label">WIB · Jakarta</span>
-          <span id="clock-jakarta" class="clock-time">--:--:--</span>
-        </div>
-        <div class="clock-card">
-          <span class="clock-label">WITA · Makassar</span>
-          <span id="clock-makassar" class="clock-time">--:--:--</span>
-        </div>
-        <div class="clock-card">
-          <span class="clock-label">WIT · Jayapura</span>
-          <span id="clock-jayapura" class="clock-time">--:--:--</span>
-        </div>
-        <div class="clock-card">
-          <span class="clock-label">Singapore</span>
-          <span id="clock-singapore" class="clock-time">--:--:--</span>
-        </div>
-        <div class="clock-card">
-          <span class="clock-label">Tokyo</span>
-          <span id="clock-tokyo" class="clock-time">--:--:--</span>
-        </div>
-        <div class="clock-card">
-          <span class="clock-label">London</span>
-          <span id="clock-london" class="clock-time">--:--:--</span>
-        </div>
-        <div class="clock-card">
-          <span class="clock-label">New York</span>
-          <span id="clock-newyork" class="clock-time">--:--:--</span>
-        </div>
-      </div>
-    </section>
+<header class="topbar wrap" data-reveal>
+  <a class="brand" href="#" aria-label="Generator AM Prem Jostycoon">
+    <span class="brand-mark">J</span>
+    <span class="brand-copy"><strong>JOSTYCOON</strong><small>AM PROJECT</small></span>
+  </a>
+  <span class="top-tag"><i></i> JOSTYCOON PROJECT</span>
+</header>
 
-    <!-- Account Workspace -->
-    <section class="workspace" id="dashboard">
-      <h2>Autentikasi akun</h2>
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow" data-reveal>PERSONAL ACCOUNT SPACE</div>
+      <h1 data-reveal>GENERATOR<br><em>AM PREM JOSTYCOON</em></h1>
+      <p data-reveal>Autentikasi akun dalam satu ruang yang sederhana.</p>
+      <a class="button button-primary hero-button" href="#console" data-reveal>
+        Buka dashboard <span aria-hidden="true">↘</span>
+      </a>
+      <div class="hero-note" data-reveal><span class="live-dot"></span> JOSTYCOON · AM V1.12</div>
+    </div>
+    <div class="hero-orbit" aria-hidden="true" data-reveal>
+      <div class="orbit orbit-one"></div>
+      <div class="orbit orbit-two"></div>
+      <div class="orbit-core"><span>J</span><i>✦</i></div>
+      <span class="orbit-caption">JOSTYCOON PROJECT</span>
+    </div>
+  </section>
 
-      <!-- Send -->
-      <div class="card">
-        <div class="card-step">01 / SEND</div>
-        <h3>Kirim link verify am premium</h3>
-        <p>Masukkan email.</p>
-        <input type="email" id="email" placeholder="Email" autocomplete="email">
-        <button id="sendBtn">Kirim link →</button>
-        <p id="sendStatus" class="status-text"></p>
-        <p class="hint">Setelah pengiriman berhasil, periksa inbox dan folder spam email Anda.</p>
-      </div>
+  <section class="clock-section" aria-labelledby="clock-title">
+    <div class="section-heading" data-reveal>
+      <div><span class="eyebrow">WORLD CLOCK</span><h2 id="clock-title">Waktu dunia</h2></div>
+      <span class="clock-live"><i></i> LIVE</span>
+    </div>
+    <div class="clock-grid" id="clockGrid">
+      <article class="clock-card"><span>WIB · Jakarta</span><strong>--:--:--</strong><small>Memuat waktu…</small></article>
+      <article class="clock-card"><span>WITA · Makassar</span><strong>--:--:--</strong><small>Memuat waktu…</small></article>
+      <article class="clock-card"><span>WIT · Jayapura</span><strong>--:--:--</strong><small>Memuat waktu…</small></article>
+      <article class="clock-card"><span>Singapore</span><strong>--:--:--</strong><small>Memuat waktu…</small></article>
+      <article class="clock-card"><span>Tokyo</span><strong>--:--:--</strong><small>Memuat waktu…</small></article>
+      <article class="clock-card"><span>London</span><strong>--:--:--</strong><small>Memuat waktu…</small></article>
+      <article class="clock-card"><span>New York</span><strong>--:--:--</strong><small>Memuat waktu…</small></article>
+    </div>
+  </section>
 
-      <!-- Verify -->
-      <div class="card">
-        <div class="card-step">02 / VERIFY</div>
-        <h3>Verifikasi link am premium</h3>
-        <p>Buka tautan email atau tempel tautannya di sini.</p>
-        <input type="email" id="verifyEmail" placeholder="Email penerima" autocomplete="email">
-        <input type="text" id="magicLink" placeholder="Link verifikasi">
-        <button id="verifyBtn">Verifikasi link →</button>
-        <p id="verifyStatus" class="status-text"></p>
-        <p class="hint">Hasil akun akan ditampilkan di sini.</p>
-      </div>
-    </section>
+  <section id="console" class="dashboard">
+    <div class="section-heading" data-reveal>
+      <div><span class="eyebrow">ACCOUNT WORKSPACE</span><h2>Autentikasi akun</h2></div>
+      <span id="apiStatus" class="top-tag compact" role="status" aria-live="polite">MEMERIKSA API</span>
+    </div>
 
-    <!-- Footer -->
-    <footer class="footer">
-      <span>© 2026 Jostycoon Project · V1.12 Unofficial community interface</span>
-      <span id="localClock">--:--:-- Waktu lokal</span>
-    </footer>
+    <div class="form-grid">
+      <article class="glass-panel" aria-labelledby="send-title">
+        <div class="step-label" data-reveal>01 / SEND</div>
+        <div class="panel-heading" data-reveal>
+          <span class="panel-icon">✉️</span>
+          <div><h3 id="send-title">Kirim link verif premium</h3><p>Masukkan email akun Anda.</p></div>
+        </div>
+        <label for="email" data-reveal>Email penerima</label>
+        <input id="email" type="email" maxlength="254" autocomplete="email" placeholder="nama@email.com" data-reveal>
+        <button id="sendBtn" class="button button-primary full-button" type="button" data-reveal>
+          Kirim link <span aria-hidden="true">→</span>
+        </button>
+        <div id="sendStatus" class="status-box" role="status" aria-live="polite" data-reveal>
+          Setelah pengiriman berhasil, periksa inbox dan folder spam email Anda.
+        </div>
+      </article>
+
+      <article class="glass-panel verify-panel" aria-labelledby="verify-title">
+        <div class="step-label cyan-label" data-reveal>02 / VERIFY</div>
+        <div class="panel-heading" data-reveal>
+          <span class="panel-icon cyan-icon">✓</span>
+          <div><h3 id="verify-title">Verifikasi link premium</h3><p>Tempel tautan yang diterima lewat email.</p></div>
+        </div>
+        <label for="verifyEmail" data-reveal>Email penerima</label>
+        <input id="verifyEmail" type="email" maxlength="254" autocomplete="email" placeholder="nama@email.com" data-reveal>
+        <label for="magicLink" data-reveal>Link verifikasi</label>
+        <textarea id="magicLink" rows="4" maxlength="12000" placeholder="Tempel link lengkap di sini…" spellcheck="false" data-reveal></textarea>
+        <button id="verifyBtn" class="button button-secondary full-button" type="button" data-reveal>
+          Verifikasi link <span aria-hidden="true">→</span>
+        </button>
+        <div id="verifyStatus" class="status-box result-box" role="status" aria-live="polite" data-reveal>
+          Hasil autentikasi akan ditampilkan di sini. Status Premium tidak diperiksa oleh endpoint autentikasi.
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="footer wrap" data-reveal>
+  <span>© 2026 Jostycoon Project · V1.12</span>
+  <span>Unofficial community interface</span>
+</footer>
+
+<section class="bottom-controls" aria-label="Kontrol waktu dan musik">
+  <div class="local-clock-pill" aria-label="Waktu lokal perangkat">
+    <span class="clock-pill-dot" aria-hidden="true"></span>
+    <time id="localClock" datetime="">--:--:--</time>
+    <span id="localTimeZone" class="local-time-zone">Waktu lokal</span>
   </div>
+  <button id="musicToggle" class="speaker-pill is-off" type="button" aria-label="Nyalakan musik" aria-pressed="false" title="Nyalakan musik">
+    <span id="speakerIcon" class="speaker-icon-wrap"><svg class="speaker-icon" viewBox="0 0 32 32" focusable="false" aria-hidden="true">
+      <path d="M4.5 12v8h5.2l7.1 5.7V6.3L9.7 12H4.5Z" />
+      <path class="speaker-slash" d="M7 5.5 27 26.5" />
+    </svg></span>
+  </button>
+  <audio id="yukiAudio" src="./assets/yuki-ambient.mp3" preload="auto" autoplay loop></audio>
+</section>
 
-  <!-- Audio -->
-  <audio id="ambientAudio" src="assets/yuki-ambient.mp3" preload="auto"></audio>
-  <button id="speakerBtn" class="speaker-btn" title="Speaker">🔊</button>
-
-  <script type="module" src="script.js"></script>
+<script src="./script.js?v=1.12.0" defer></script>
 </body>
 </html>
