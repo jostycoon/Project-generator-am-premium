@@ -1,10 +1,18 @@
 const { getAuthConfig, getDb, sendJson } = require("../../lib/auth-config");
-const { findCurrentSession } = require("../../lib/session");
+const { getSessionToken, findCurrentSession } = require("../../lib/session");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return sendJson(res, 405, { status: false, message: "Method tidak diizinkan." });
+  }
+
+  if (!getSessionToken(req)) {
+    return sendJson(res, 401, {
+      status: false,
+      code: "SESSION_INVALID",
+      message: "Sesi tidak ditemukan atau sudah berakhir."
+    });
   }
 
   const config = getAuthConfig();
