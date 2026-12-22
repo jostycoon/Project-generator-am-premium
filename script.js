@@ -326,17 +326,17 @@ async function refreshApiStatus() {
     const data = await response.json();
     if (!response.ok || data.status !== true) throw new Error("Status API tidak tersedia.");
     if (data.providerConfigured) {
-      apiStatus.textContent = "SUPABASE CONFIG: READY";
-      apiStatus.title = "Variabel konfigurasi tersedia. Status Email Provider dan pengiriman email belum diuji.";
+      apiStatus.textContent = "SUPABASE AUTH: READY";
+      apiStatus.title = "Konfigurasi Supabase Auth tersedia; pengiriman email tetap perlu diuji."
     } else if (data.sendConfigured || data.verifyConfigured) {
-      apiStatus.textContent = "SUPABASE CONFIG: PARTIAL";
+      apiStatus.textContent = "SUPABASE AUTH: PARTIAL";
       apiStatus.title = "Sebagian konfigurasi autentikasi belum lengkap.";
     } else {
-      apiStatus.textContent = "SUPABASE CONFIG: MISSING";
+      apiStatus.textContent = "SUPABASE AUTH: BELUM";
       apiStatus.title = "Atur SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, dan SUPABASE_REDIRECT_URL di Vercel.";
     }
   } catch (_) {
-    apiStatus.textContent = "SUPABASE CONFIG: UNKNOWN";
+    apiStatus.textContent = "SUPABASE AUTH: UNKNOWN";
     apiStatus.title = "Tidak dapat membaca status konfigurasi API.";
   }
 }
