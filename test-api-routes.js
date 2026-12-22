@@ -92,7 +92,7 @@ function check(condition, message) {
       check(String(url) === "https://project-ref.supabase.co/auth/v1/verify", "verification targets Supabase verify endpoint");
       check(options.headers.apikey === "sb_publishable_test_key", "verification uses publishable key");
       const body = JSON.parse(options.body);
-      check(body.token === "sample-token" && body.type === "magiclink", "verification sends parsed Supabase token");
+      check(body.email === "user@example.com" && body.token === "sample-token" && body.type === "magiclink", "verification binds Supabase token to the supplied email");
       return {
         ok: true,
         status: 200,

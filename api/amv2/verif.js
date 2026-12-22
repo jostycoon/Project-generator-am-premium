@@ -87,7 +87,7 @@ module.exports = async function handler(req, res) {
         "apikey": config.publishableKey,
         "Authorization": "Bearer " + config.publishableKey
       },
-      body: JSON.stringify(extracted.payload),
+      body: JSON.stringify({ email, ...extracted.payload }),
       cache: "no-store",
       redirect: "manual",
       signal: AbortSignal.timeout(15000)
