@@ -1,3 +1,4 @@
+import { requestFirebaseEmailLink, completeFirebaseEmailLink } from "./auth/firebase-client.js";
 // Generator AM Prem Jostycoon V1.12
 const emailEl = document.querySelector("#email");
 const verifyEmailEl = document.querySelector("#verifyEmail");
@@ -58,14 +59,14 @@ sendBtn.addEventListener("click", async () => {
   }
 
   setBusy(sendBtn, true, "Mengirim...");
-  sendStatus.textContent = "Menghubungi layanan autentikasi...";
+  sendStatus.textContent = "Menghubungi Firebase Authentication...";
   try {
-    const data = await postJson("/api/amv2/send", { email });
+    await requestFirebaseEmailLink(email);
     verifyEmailEl.value = email;
     sendStatus.textContent =
-      `${data.message || "Permintaan berhasil diproses."} Silakan buka tautan verifikasi yang dikirim ke email Anda.`;
+      "Firebase telah mengirim tautan masuk ke email Anda. Buka inbox dan folder spam untuk melanjutkan.";
   } catch (error) {
-    sendStatus.textContent = error.message || "Pengiriman gagal. Coba lagi.";
+    sendStatus.textContent = error.message || "Link email belum dapat dikirim. Periksa konfigurasi Firebase.";
   } finally {
     setBusy(sendBtn, false);
   }
@@ -76,25 +77,24 @@ verifyBtn.addEventListener("click", async () => {
   const magicLink = linkEl.value.trim();
 
   if (!validEmail(email)) {
-    verifyStatus.textContent = "Masukkan email yang menerima magic link.";
+    verifyStatus.textContent = "Masukkan email yang menerima tautan masuk.";
     verifyEmailEl.focus();
     return;
   }
   if (!magicLink) {
-    verifyStatus.textContent = "Tempel magic link lengkap terlebih dahulu.";
+    verifyStatus.textContent = "Buka tautan dari email atau tempel tautan Firebase di sini.";
     linkEl.focus();
     return;
   }
 
   setBusy(verifyBtn, true, "Memeriksa...");
-  verifyStatus.textContent = "Memeriksa autentikasi...";
+  verifyStatus.textContent = "Memverifikasi tautan Firebase...";
   try {
-    const data = await postJson("/api/amv2/verif", { email, magicLink });
-    verifyStatus.textContent =
-      data.message || "Akun berhasil diverifikasi dan sesi masuk dibuat.";
+    const data = await completeFirebaseEmailLink(email, magicLink);
+    verifyStatus.textContent = data.message || "Akun berhasil diverifikasi dan sesi Jostycoon dibuat.";
     linkEl.value = "";
   } catch (error) {
-    verifyStatus.textContent = error.message || "Verifikasi gagal. Periksa email dan magic link.";
+    verifyStatus.textContent = error.message || "Verifikasi gagal. Periksa email dan tautan.";
   } finally {
     setBusy(verifyBtn, false);
   }
@@ -325,14 +325,15 @@ async function refreshApiStatus() {
     const data = await response.json();
     if (!response.ok || data.status !== true) throw new Error("Status API tidak tersedia.");
     if (data.providerConfigured) {
-      apiStatus.textContent = "NEON + RESEND: READY";
-      apiStatus.title = "Database Neon dan pengiriman email Resend terkonfigurasi."
-    } else if (data.databaseConfigured || data.emailConfigured || data.appConfigured || data.secretConfigured) {
-      apiStatus.textContent = "NEON + RESEND: PARTIAL";
-      apiStatus.title = "Sebagian konfigurasi Neon atau Resend belum lengkap.";
+      apiStatus.textContent = "FIREBASE + NEON: READY";
+      apiStatus.title = "Firebase Authentication dan sesi database Neon terkonfigurasi.";
+    } else if (data.firebaseWebConfigured || data.firebaseAdminConfigured ||
+               data.databaseConfigured || data.appConfigured || data.secretConfigured) {
+      apiStatus.textContent = "FIREBASE + NEON: PARTIAL";
+      apiStatus.title = "Sebagian konfigurasi Firebase atau Neon belum lengkap.";
     } else {
-      apiStatus.textContent = "NEON + RESEND: SETUP";
-      apiStatus.title = "Lengkapi DATABASE_URL, RESEND_API_KEY, MAIL_FROM, APP_BASE_URL, dan AUTH_TOKEN_SECRET di Vercel.";
+      apiStatus.textContent = "FIREBASE + NEON: SETUP";
+      apiStatus.title = "Lengkapi Firebase Web, Firebase Admin, DATABASE_URL, APP_BASE_URL, dan AUTH_TOKEN_SECRET di Vercel.";
     }
   } catch (_) {
     apiStatus.textContent = "AUTH STATUS: UNKNOWN";
