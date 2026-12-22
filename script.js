@@ -165,6 +165,15 @@ function setupReveal() {
     return;
   }
 
+  // Keep the page visible by default. Enable the reveal effect only after
+  // the observer is ready, and preserve visibility for content already onscreen.
+  revealItems.forEach((item) => {
+    const rect = item.getBoundingClientRect();
+    if (rect.bottom > 0 && rect.top < window.innerHeight) {
+      item.classList.add("is-inview");
+    }
+  });
+
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       entry.target.classList.toggle("is-inview", entry.isIntersecting);
@@ -172,6 +181,7 @@ function setupReveal() {
   }, { threshold: 0.12, rootMargin: "0px 0px -4% 0px" });
 
   revealItems.forEach((item) => observer.observe(item));
+  document.documentElement.classList.add("reveal-active");
 }
 setupReveal();
 
