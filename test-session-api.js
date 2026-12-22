@@ -52,10 +52,21 @@ function response() {
     assert.match(res.headers["Set-Cookie"], /Max-Age=0/);
 
     res = response();
+    await logout({
+      method: "POST",
+      headers: {
+        host: "preview-jostycoon.vercel.app",
+        "x-forwarded-proto": "https",
+        origin: "https://preview-jostycoon.vercel.app"
+      }
+    }, res);
+    assert.equal(res.statusCode, 200);
+
+    res = response();
     await logout({ method: "POST", headers: { origin: "https://evil.example" } }, res);
     assert.equal(res.statusCode, 403);
 
-    console.log("Passed session, logout, and subscription API assertions.");
+    console.log("Passed session, logout, origin validation, and subscription API assertions.");
   } finally {
     for (const key of keys) {
       if (saved[key] === undefined) delete process.env[key];
