@@ -226,13 +226,16 @@ input:focus, textarea:focus { border-color: rgba(162,224,255,.8); background: rg
 .music-control[aria-pressed="true"] .music-equalizer i:nth-child(3) { animation-delay: .4s; }
 @keyframes equalize { to { height: 15px; } }
 
-.js-enabled [data-reveal] {
+/* Progressive enhancement: keep page content visible unless reveal JS is ready. */
+.js-enabled.reveal-active [data-reveal] {
   opacity: 0; filter: blur(6px); transform: translate3d(0, 15px, 0);
   transition: opacity .62s var(--ease), filter .62s var(--ease), transform .62s var(--ease);
   transition-delay: var(--reveal-delay, 0ms);
   will-change: opacity, transform, filter;
 }
-.js-enabled [data-reveal].is-inview { opacity: 1; filter: blur(0); transform: translate3d(0,0,0); }
+.js-enabled.reveal-active [data-reveal].is-inview {
+  opacity: 1; filter: blur(0); transform: translate3d(0,0,0);
+}
 @media (max-width: 760px) {
   .wrap { width: calc(100% - 30px); }
   .hero { grid-template-columns: 1fr; min-height: auto; padding: 36px 0 30px; gap: 12px; }
