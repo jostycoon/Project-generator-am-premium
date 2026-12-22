@@ -13,5 +13,10 @@
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
     "firebase-admin": "^14.7.0"
+  },
+  "overrides": {
+    "jwks-rsa": {
+      "jose": "5.10.0"
+    }
   }
 }
