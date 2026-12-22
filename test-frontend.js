@@ -11,7 +11,7 @@ assert.match(css,/assets\/yuki-background\.jpg/);
 assert.match(html,/id="yukiAudio"[^>]*autoplay[^>]*loop|id="yukiAudio"[^>]*loop[^>]*autoplay/);
 assert.match(js,/requestFirebaseEmailLink\(email\)/);
 assert.match(firebaseClient,/\/api\/amv2\/verif/);
-assert.match(js,/NEON \+ RESEND: READY/);
+assert.match(js,/FIREBASE \+ NEON: READY/);
 assert.doesNotMatch(js,/supabase|resend/i);
 assert.match(firebaseClient,/sendSignInLinkToEmail/);
 assert.match(firebaseClient,/signInWithEmailLink/);
