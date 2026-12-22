@@ -84,8 +84,7 @@ module.exports = async function handler(req, res) {
       headers: {
         "Content-Type": "application/json",
         "Accept": "application/json",
-        "apikey": config.publishableKey,
-        "Authorization": "Bearer " + config.publishableKey
+        "apikey": config.publishableKey
       },
       body: JSON.stringify({ email, ...extracted.payload }),
       cache: "no-store",
