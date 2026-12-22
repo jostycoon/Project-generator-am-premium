@@ -323,22 +323,17 @@ async function refreshApiStatus() {
       cache: "no-store",
       signal: AbortSignal.timeout(8000)
     });
-    const data = await response.json();
-    if (!response.ok || data.status !== true) throw new Error("Status API tidak tersedia.");
-    if (data.providerConfigured) {
-      apiStatus.textContent = "SUPABASE AUTH: READY";
-      apiStatus.title = "Konfigurasi Supabase Auth tersedia; pengiriman email tetap perlu diuji."
-    } else if (data.sendConfigured || data.verifyConfigured) {
-      apiStatus.textContent = "SUPABASE AUTH: PARTIAL";
-      apiStatus.title = "Sebagian konfigurasi autentikasi belum lengkap.";
-    } else {
-      apiStatus.textContent = "SUPABASE AUTH: BELUM";
-      apiStatus.title = "Atur SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, dan SUPABASE_REDIRECT_URL di Vercel.";
-    }
-  } catch (_) {
-    apiStatus.textContent = "SUPABASE AUTH: UNKNOWN";
-    apiStatus.title = "Tidak dapat membaca status konfigurasi API.";
-  }
+    const res = await fetch('/api/amv2/send', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ email })
+});
+const data = await res.json();
+
+if (!res.ok || !data.status) {
+  // tampilkan error dari data.message
+} else {
+  // tampilkan data.message dari backend (jangan hardcode)
 }
 void refreshApiStatus();
 
