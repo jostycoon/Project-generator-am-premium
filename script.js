@@ -63,7 +63,7 @@ sendBtn.addEventListener("click", async () => {
     const data = await postJson("/api/amv2/send", { email });
     verifyEmailEl.value = email;
     sendStatus.textContent =
-      `${data.message || "Permintaan berhasil diproses."} Silakan cek inbox dan folder spam, lalu tempel magic link pada bagian verifikasi.`;
+      `${data.message || "Permintaan berhasil diproses."} Silakan buka tautan verifikasi yang dikirim ke email Anda.`;
   } catch (error) {
     sendStatus.textContent = error.message || "Pengiriman gagal. Coba lagi.";
   } finally {
@@ -89,8 +89,7 @@ verifyBtn.addEventListener("click", async () => {
   setBusy(verifyBtn, true, "Memeriksa...");
   verifyStatus.textContent = "Memeriksa autentikasi...";
   try {
-    const { verifySupabaseMagicLink } = await import("./supabase-auth.js");
-    const data = await verifySupabaseMagicLink(email, magicLink);
+    const data = await postJson("/api/amv2/verif", { email, magicLink });
     verifyStatus.textContent =
       data.message || "Akun berhasil diverifikasi dan sesi masuk dibuat.";
     linkEl.value = "";
@@ -326,18 +325,18 @@ async function refreshApiStatus() {
     const data = await response.json();
     if (!response.ok || data.status !== true) throw new Error("Status API tidak tersedia.");
     if (data.providerConfigured) {
-      apiStatus.textContent = "SUPABASE AUTH: READY";
-      apiStatus.title = "Konfigurasi Supabase Auth tersedia; pengiriman email tetap perlu diuji."
-    } else if (data.sendConfigured || data.verifyConfigured) {
-      apiStatus.textContent = "SUPABASE AUTH: PARTIAL";
-      apiStatus.title = "Sebagian konfigurasi autentikasi belum lengkap.";
+      apiStatus.textContent = "NEON + RESEND: READY";
+      apiStatus.title = "Database Neon dan pengiriman email Resend terkonfigurasi."
+    } else if (data.databaseConfigured || data.emailConfigured || data.appConfigured || data.secretConfigured) {
+      apiStatus.textContent = "NEON + RESEND: PARTIAL";
+      apiStatus.title = "Sebagian konfigurasi Neon atau Resend belum lengkap.";
     } else {
-      apiStatus.textContent = "SUPABASE AUTH: BELUM";
-      apiStatus.title = "Atur SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, dan SUPABASE_REDIRECT_URL di Vercel.";
+      apiStatus.textContent = "NEON + RESEND: SETUP";
+      apiStatus.title = "Lengkapi DATABASE_URL, RESEND_API_KEY, MAIL_FROM, APP_BASE_URL, dan AUTH_TOKEN_SECRET di Vercel.";
     }
   } catch (_) {
-    apiStatus.textContent = "SUPABASE AUTH: UNKNOWN";
-    apiStatus.title = "Tidak dapat membaca status konfigurasi API.";
+    apiStatus.textContent = "AUTH STATUS: UNKNOWN";
+    apiStatus.title = "Tidak dapat membaca status konfigurasi autentikasi.";
   }
 }
 void refreshApiStatus();

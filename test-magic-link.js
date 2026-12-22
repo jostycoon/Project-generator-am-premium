@@ -1,23 +1,14 @@
-const assert = require("node:assert/strict");
-const { extractSupabaseVerification } = require("./api/amv2/verif");
-
-const token = "abcdefghijklmnopqrstuvwx123456";
-const cases = [
-  ["https://project-ref.supabase.co/auth/v1/verify?token=" + token + "&type=magiclink", true, "token"],
-  ["https://project-ref.supabase.co/auth/v1/verify?token_hash=" + token + "&type=email", true, "token_hash"],
-  ["https://wrapper.example.test/?link=" + encodeURIComponent("https://project-ref.supabase.co/auth/v1/verify?token=" + token + "&type=magiclink"), true, "token"],
-  [encodeURIComponent("https://project-ref.supabase.co/auth/v1/verify?token_hash=" + token + "&type=email"), true, "token_hash"],
-  ["javascript:alert(1)", false],
-  ["http://project-ref.supabase.co/auth/v1/verify?token=" + token + "&type=magiclink", false],
-  ["https://project-ref.supabase.co/auth/v1/verify?code=pkce-code", false],
-  ["https://project-ref.supabase.co/auth/v1/verify?token=" + token + "&type=unknown", false],
-  ["https://project-ref.supabase.co/no-token", false],
-  ["", false]
+const assert=require("node:assert/strict");
+const {extractMagicToken}=require("./api/amv2/verif");
+const token="a".repeat(43);
+const cases=[
+  [token,true],
+  ["https://generator-am-premium-1tahun.vercel.app/auth/callback.html?token="+token,true],
+  ["http://generator-am-premium-1tahun.vercel.app/auth/callback.html?token="+token,false],
+  ["javascript:alert(1)",false],
+  ["https://example.test/?token=short",false],
+  ["",false],
+  ["not a link",false]
 ];
-
-for (const [input, expected, payloadKey] of cases) {
-  const result = extractSupabaseVerification(input);
-  assert.equal(result.ok, expected, "case failed: " + String(input).slice(0, 32));
-  if (expected) assert.ok(result.payload[payloadKey], "expected parsed token field");
-}
-console.log("Passed " + cases.length + " Supabase magic-link parser tests.");
+for(const [value,expected] of cases) assert.equal(Boolean(extractMagicToken(value)),expected);
+console.log("Passed "+cases.length+" one-time magic-token parser tests.");
