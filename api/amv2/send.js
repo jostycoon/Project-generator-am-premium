@@ -1,6 +1,6 @@
 // api/amv2/send.js
 const { sendMagicLink } = require('../../lib/am-auth');
-const { sendJson } = require('../../lib/supabase-config'); // helper respons JSON tetap dipakai
+const { sendJson } = require('../../lib/response');
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
