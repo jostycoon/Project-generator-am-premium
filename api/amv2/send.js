@@ -81,7 +81,9 @@ module.exports = async function handler(req, res) {
 
     const rateLimited = response.status === 429;
     let message;
-    if (rateLimited) {
+    if (providerCode === "otp_disabled") {
+      message = "Metode masuk email/OTP sedang dinonaktifkan di Supabase. Aktifkan Email Provider pada Authentication > Sign In / Providers > Email, lalu coba lagi.";
+    } else if (rateLimited) {
       message = "Batas pengiriman email tercapai. Tunggu sebelum mencoba lagi.";
     } else if (providerCode === "email_not_found" || providerCode === "user_not_found") {
       message = "Email belum terdaftar. Pastikan email yang dimasukkan sudah memiliki akun.";
@@ -92,12 +94,13 @@ module.exports = async function handler(req, res) {
     } else if (response.status >= 500) {
       message = "Supabase Auth sedang mengalami gangguan. Coba lagi nanti.";
     } else {
-      message = "Supabase menolak permintaan. Periksa email terdaftar, Email Auth, SMTP, dan URL Redirect.";
+      message = "Supabase menolak permintaan. Periksa konfigurasi Email Auth, SMTP, dan URL Redirect.";
     }
 
     return sendJson(res, rateLimited ? 429 : (response.status >= 500 ? 502 : 400), {
       status: false,
-      code: rateLimited ? "SUPABASE_RATE_LIMITED" : "SUPABASE_SEND_REJECTED",
+      code: providerCode === "otp_disabled" ? "SUPABASE_OTP_DISABLED" :
+        rateLimited ? "SUPABASE_RATE_LIMITED" : "SUPABASE_SEND_REJECTED",
       providerCode,
       message
     });
