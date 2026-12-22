@@ -1,6 +1,6 @@
 // api/amv2/verif.js
 const { verifyAndActivate } = require('../../lib/am-auth');
-const { sendJson } = require('../../lib/supabase-config');
+const { sendJson } = require('../../lib/response');
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
