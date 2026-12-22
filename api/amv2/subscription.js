@@ -1,10 +1,18 @@
 const { getAuthConfig, getDb, sendJson } = require("../../lib/auth-config");
-const { findCurrentSession } = require("../../lib/session");
+const { getSessionToken, findCurrentSession } = require("../../lib/session");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return sendJson(res, 405, { status: false, message: "Method tidak diizinkan." });
+  }
+
+  if (!getSessionToken(req)) {
+    return sendJson(res, 401, {
+      status: false,
+      code: "SESSION_INVALID",
+      message: "Masuk terlebih dahulu untuk melihat status langganan."
+    });
   }
 
   const config = getAuthConfig();
@@ -33,8 +41,9 @@ module.exports = async function handler(req, res) {
       ORDER BY updated_at DESC
       LIMIT 1`;
     const entitlement = rows[0] || null;
+    const expiry = entitlement?.expires_at ? new Date(entitlement.expires_at).getTime() : null;
     const active = Boolean(entitlement && entitlement.status === "active" &&
-      (!entitlement.expires_at || new Date(entitlement.expires_at).getTime() > Date.now()));
+      (expiry === null || (Number.isFinite(expiry) && expiry > Date.now())));
 
     return sendJson(res, 200, {
       status: true,
