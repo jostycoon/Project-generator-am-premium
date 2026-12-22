@@ -73,7 +73,7 @@ The legacy `POST /api/amv2/send` endpoint returns HTTP 410 and no longer sends R
 
 ## Local checks
 
-Run `npm install`, `npm run check`, and `npm test` using Node.js 22 or later. Successful local or CI tests do not prove real email delivery. Test the email flow after Firebase is fully configured.
+Run `npm install`, `npm run check`, and `npm test` using Node.js 24.x. Successful local or CI tests do not prove real email delivery. Test the email flow after Firebase is fully configured.
 
 ## Official subscription integration boundary
 
