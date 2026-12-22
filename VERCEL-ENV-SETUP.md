@@ -11,14 +11,15 @@ Use the existing Vercel project:
 
 Do not create a second Vercel project for this integration.
 
-## 2. Create a Supabase project
+## 2. Provisioned Supabase project
 
-1. Open https://supabase.com/dashboard.
-2. Create a project named jostycoon-am-generator.
-3. Select a region close to Indonesia, such as Southeast Asia (Singapore), if available.
-4. Wait for the project to finish provisioning.
-5. Open Project Settings → API Keys.
-6. Copy the Project URL and the Publishable key (sb_publishable_...). The legacy anon key is also supported by the code.
+The project has already been created in the connected Jostycoon organization:
+- Project name: `jostycoon-am-generator`
+- Project ref: `zoeofianujiplvhegqzv`
+- Region: `ap-southeast-1` (Singapore)
+- Project URL: `https://zoeofianujiplvhegqzv.supabase.co`
+
+Its publishable key is already stored in the connected Vercel Production environment. Do not copy private or privileged keys into GitHub.
 
 Never use the service_role key in the browser or put it in GitHub. This integration does not need a service_role key.
 
@@ -52,22 +53,17 @@ The Project URL and publishable key are intentionally returned by the same-origi
 
 Do not add SUPABASE_SERVICE_ROLE_KEY. Do not commit .env files.
 
-## 5. Apply the database migration
+## 5. Database migration status
 
-The repository includes:
-supabase/migrations/202612220001_profiles.sql
+Migration `jostycoon_profiles_rls` has been applied to project `zoeofianujiplvhegqzv`. The `public.profiles` table exists and Row Level Security is enabled, with policies restricting each authenticated user to their own row.
 
-Open Supabase → SQL Editor, paste the migration file, and run it once. It creates public.profiles with Row Level Security so each signed-in user can access only their own profile row.
+The source migration remains in `supabase/migrations/202612220001_profiles.sql` for reproducibility. Do not run it manually again unless intentionally resetting or reconciling the database.
 
-The migration is also suitable for applying with the Supabase CLI. It has not been applied by this repository commit alone.
+## 6. Vercel deployment status
 
-## 6. Redeploy Vercel
+The three Production environment variables have been installed, and a new Production deployment was created from the connected GitHub `main` branch. Deployment ID: `dpl_3ViqqiYaBN4n521dZBHFJYXVHmEy` (status was `READY` at the time of this update).
 
-After adding the three variables:
-1. Save the variables.
-2. Open Deployments.
-3. Redeploy the newest Production deployment, or push a new commit to main.
-4. Wait until the deployment is Ready.
+After changing Supabase Auth URL settings, create another Production deployment so the latest environment/configuration is used.
 
 ## 7. Verify
 

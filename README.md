@@ -25,11 +25,9 @@ The original Jostycoon V1.12 project structure, visual design, background image,
 
 ## Supabase setup
 
-1. Create a Supabase project.
-2. Configure Authentication → URL Configuration with the production Site URL and /auth/callback.html redirect.
-3. Add SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, and SUPABASE_REDIRECT_URL to Vercel.
-4. Apply supabase/migrations/202612220001_profiles.sql in the Supabase SQL Editor.
-5. Redeploy Vercel and test with an email account you control.
+Provisioned project: `jostycoon-am-generator` (ref `zoeofianujiplvhegqzv`, region `ap-southeast-1`). The `public.profiles` table and its Row Level Security policies have been applied to this project.
+
+The three Production environment variables are already installed in the connected Vercel project. Before testing email sign-in, configure Supabase Authentication → URL Configuration with the Production Site URL and the exact `/auth/callback.html` redirect shown in `VERCEL-ENV-SETUP.md`, and ensure the email provider is enabled. Then redeploy Production and test using an email account you control.
 
 Detailed steps: VERCEL-ENV-SETUP.md.
 
