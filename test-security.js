@@ -4,8 +4,9 @@ function walk(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true})){cons
 walk(root);
 for(const f of files){assert.notEqual(path.basename(f),".env","private env file excluded");assert.ok(!/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/.test(fs.readFileSync(f,"utf8")),"no private key in source");}
 const example=fs.readFileSync(path.join(root,".env.example"),"utf8");
-for(const key of ["DATABASE_URL=","RESEND_API_KEY=","MAIL_FROM=","APP_BASE_URL=","AUTH_TOKEN_SECRET="]) assert.ok(example.includes(key),"missing env placeholder "+key);
-assert.doesNotMatch(example,/re_[A-Za-z0-9]{20,}/,"no real Resend API key");
+for(const key of ["DATABASE_URL=","FIREBASE_API_KEY=","FIREBASE_AUTH_DOMAIN=","FIREBASE_PROJECT_ID=","FIREBASE_APP_ID=","FIREBASE_SERVICE_ACCOUNT_JSON=","APP_BASE_URL=","AUTH_TOKEN_SECRET="]) assert.ok(example.includes(key),"missing env placeholder "+key);
+assert.doesNotMatch(example,/-----BEGIN PRIVATE KEY-----/,"no Firebase service account private key");
+assert.doesNotMatch(example,/"private_key"\\s*:/,"no embedded service account credential");
 const ignore=fs.readFileSync(path.join(root,".gitignore"),"utf8");
 assert.ok(ignore.includes(".env"));assert.ok(ignore.includes("*.pem"));
 console.log("Passed security packaging checks for "+files.length+" files.");
