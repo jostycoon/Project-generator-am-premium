@@ -1,5 +1,5 @@
 // api/amv2/status.js
-const { sendJson } = require('../../lib/supabase-config');
+const { sendJson } = require('../../lib/response');
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -7,14 +7,8 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 405, { status: false, message: 'Method tidak diizinkan.' });
   }
 
-  // Cek apakah library axios tersedia (dependency utama)
-  let ready = false;
-  try {
-    require.resolve('axios');
-    ready = true;
-  } catch (_) {
-    ready = false;
-  }
+  // fetch bawaan Node.js 18+ — cukup cek typeof
+  const ready = typeof fetch === 'function';
 
   return sendJson(res, 200, {
     status: true,
@@ -24,6 +18,6 @@ module.exports = async function handler(req, res) {
     verifyConfigured: ready,
     message: ready
       ? 'Backend aktivasi AM Premium siap digunakan.'
-      : 'Dependency axios belum terpasang. Jalankan npm install.'
+      : 'Runtime tidak mendukung fetch. Pastikan Node.js 18+.'
   });
 };
