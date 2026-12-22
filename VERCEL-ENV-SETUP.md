@@ -74,4 +74,4 @@ These flags only indicate that configuration values are present. They do not pro
 
 ## 8. Runtime
 
-Firebase Admin SDK 14.x requires Node.js 22 or later. The project sets its Node.js engine requirement accordingly.
+Firebase Admin SDK 14.x dependencies require Node.js 24.x in this deployment. Vercel supports Node.js 24.x for builds and Functions. The project sets its Node.js engine requirement accordingly.
