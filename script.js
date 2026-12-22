@@ -1,4 +1,4 @@
-// Generator AM Prem Jostycoon V1.12
+// Generator AM Prem Jostycoon V1.12 — alight-motion-direct edition
 const emailEl = document.querySelector("#email");
 const verifyEmailEl = document.querySelector("#verifyEmail");
 const linkEl = document.querySelector("#magicLink");
@@ -27,10 +27,13 @@ async function postJson(path, body) {
   try {
     response = await fetch(path, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
       body: JSON.stringify(body),
       cache: "no-store",
-      signal: AbortSignal.timeout(20000)
+      signal: AbortSignal.timeout(30000)
     });
   } catch (error) {
     if (error.name === "TimeoutError" || error.name === "AbortError") {
@@ -43,12 +46,14 @@ async function postJson(path, body) {
     status: false,
     message: "Respons server bukan JSON yang valid."
   }));
+
   if (!response.ok || data.status !== true) {
     throw new Error(data.message || `Permintaan gagal (${response.status}).`);
   }
   return data;
 }
 
+// ---------- Kirim Magic Link ----------
 sendBtn.addEventListener("click", async () => {
   const email = emailEl.value.trim();
   if (!validEmail(email)) {
@@ -59,11 +64,11 @@ sendBtn.addEventListener("click", async () => {
 
   setBusy(sendBtn, true, "Mengirim...");
   sendStatus.textContent = "Menghubungi layanan autentikasi...";
+
   try {
     const data = await postJson("/api/amv2/send", { email });
     verifyEmailEl.value = email;
-    sendStatus.textContent =
-      `${data.message || "Permintaan berhasil diproses."} Silakan cek inbox dan folder spam, lalu tempel magic link pada bagian verifikasi.`;
+    sendStatus.textContent = `${data.message || "Permintaan berhasil diproses."} Silakan cek inbox dan folder spam, lalu tempel magic link pada bagian verifikasi.`;
   } catch (error) {
     sendStatus.textContent = error.message || "Pengiriman gagal. Coba lagi.";
   } finally {
@@ -71,6 +76,7 @@ sendBtn.addEventListener("click", async () => {
   }
 });
 
+// ---------- Verifikasi Magic Link (Versi Baru: Direct Alight Motion) ----------
 verifyBtn.addEventListener("click", async () => {
   const email = verifyEmailEl.value.trim();
   const magicLink = linkEl.value.trim();
@@ -88,263 +94,120 @@ verifyBtn.addEventListener("click", async () => {
 
   setBusy(verifyBtn, true, "Memeriksa...");
   verifyStatus.textContent = "Memeriksa autentikasi...";
+
   try {
-    const { verifySupabaseMagicLink } = await import("./supabase-auth.js");
-    const data = await verifySupabaseMagicLink(email, magicLink);
+    const data = await postJson("/api/amv2/verif", { email, magicLink });
+
+    // Tampilkan hasil aktivasi
+    const info = data.data || {};
     verifyStatus.textContent =
-      data.message || "Akun berhasil diverifikasi dan sesi masuk dibuat.";
+      data.message ||
+      "Premium Alight Motion berhasil diaktifkan!";
+
+    if (info.uid) {
+      verifyStatus.textContent += ` UID: ${info.uid}`;
+    }
+    if (info.validUntil) {
+      verifyStatus.textContent += ` (Berlaku hingga: ${info.validUntil})`;
+    }
+
     linkEl.value = "";
   } catch (error) {
-    verifyStatus.textContent = error.message || "Verifikasi gagal. Periksa email dan magic link.";
+    verifyStatus.textContent =
+      error.message || "Verifikasi gagal. Periksa email dan magic link.";
   } finally {
     setBusy(verifyBtn, false);
   }
 });
 
-// World clocks: formatters use IANA time zones so DST rules are handled by Intl.
-const clockZones = [
-  { label: "WIB · Jakarta", zone: "Asia/Jakarta", city: "Indonesia Barat" },
-  { label: "WITA · Makassar", zone: "Asia/Makassar", city: "Indonesia Tengah" },
-  { label: "WIT · Jayapura", zone: "Asia/Jayapura", city: "Indonesia Timur" },
-  { label: "Singapore", zone: "Asia/Singapore", city: "UTC+8" },
-  { label: "Tokyo", zone: "Asia/Tokyo", city: "Japan Standard Time" },
-  { label: "London", zone: "Europe/London", city: "United Kingdom" },
-  { label: "New York", zone: "America/New_York", city: "Eastern Time" }
+// ---------- World Clocks ----------
+const clockTargets = [
+  { id: "clock-jakarta", timezone: "Asia/Jakarta" },
+  { id: "clock-makassar", timezone: "Asia/Makassar" },
+  { id: "clock-jayapura", timezone: "Asia/Jayapura" },
+  { id: "clock-singapore", timezone: "Asia/Singapore" },
+  { id: "clock-tokyo", timezone: "Asia/Tokyo" },
+  { id: "clock-london", timezone: "Europe/London" },
+  { id: "clock-newyork", timezone: "America/New_York" }
 ];
 
-const clockGrid = document.querySelector("#clockGrid");
-const clockFormatters = clockZones.map((item) => ({
-  time: new Intl.DateTimeFormat("id-ID", {
-    timeZone: item.zone, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
-  }),
-  date: new Intl.DateTimeFormat("id-ID", {
-    timeZone: item.zone, weekday: "short", day: "2-digit", month: "short"
-  })
-}));
-
-function buildClocks() {
-  clockGrid.innerHTML = "";
-  clockZones.forEach((item, index) => {
-    const card = document.createElement("article");
-    card.className = "clock-card";
-    card.dataset.reveal = "";
-    const zone = document.createElement("span");
-    zone.textContent = item.label;
-    const time = document.createElement("strong");
-    time.dataset.clockTime = String(index);
-    time.textContent = "--:--:--";
-    const date = document.createElement("small");
-    date.dataset.clockDate = String(index);
-    date.textContent = item.city;
-    card.append(zone, time, date);
-    clockGrid.appendChild(card);
-  });
-}
 function updateClocks() {
   const now = new Date();
-  clockFormatters.forEach((format, index) => {
-    const timeNode = clockGrid.querySelector(`[data-clock-time="${index}"]`);
-    const dateNode = clockGrid.querySelector(`[data-clock-date="${index}"]`);
-    if (timeNode) timeNode.textContent = format.time.format(now);
-    if (dateNode) dateNode.textContent = format.date.format(now);
-  });
-}
-buildClocks();
-updateClocks();
-const clockTimer = window.setInterval(updateClocks, 1000);
-
-// Scroll reveal: one shared observer, staggered children, reversible in both scroll directions.
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-function setupReveal() {
-  const revealItems = [...document.querySelectorAll("[data-reveal]")];
-  revealItems.forEach((item, index) => {
-    item.style.setProperty("--reveal-delay", `${Math.min(index % 7, 6) * 65}ms`);
-  });
-
-  if (reduceMotion || !("IntersectionObserver" in window)) {
-    revealItems.forEach((item) => item.classList.add("is-inview"));
-    return;
-  }
-
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      entry.target.classList.toggle("is-inview", entry.isIntersecting);
-    });
-  }, { threshold: 0.12, rootMargin: "0px 0px -4% 0px" });
-
-  revealItems.forEach((item) => observer.observe(item));
-}
-setupReveal();
-
-// Bundled original ambient soundtrack.
-// Attempt audible autoplay immediately. When the browser blocks it, retry on the
-// first user gesture anywhere on the page (except the speaker button, whose own
-// click handler controls the toggle). Browser policy can still require that gesture.
-const musicToggle = document.querySelector("#musicToggle");
-const speakerIcon = document.querySelector("#speakerIcon");
-const yukiAudio = document.querySelector("#yukiAudio");
-const localClock = document.querySelector("#localClock");
-const localTimeZone = document.querySelector("#localTimeZone");
-const apiStatus = document.querySelector("#apiStatus");
-
-const speakerOnIcon = `<svg class="speaker-icon" viewBox="0 0 32 32" focusable="false" aria-hidden="true">
-  <path d="M4.5 12v8h5.2l7.1 5.7V6.3L9.7 12H4.5Z" />
-  <path d="M21 11a7 7 0 0 1 0 10" />
-  <path d="M24.2 7.8a12 12 0 0 1 0 16.4" />
-</svg>`;
-const speakerOffIcon = `<svg class="speaker-icon" viewBox="0 0 32 32" focusable="false" aria-hidden="true">
-  <path d="M4.5 12v8h5.2l7.1 5.7V6.3L9.7 12H4.5Z" />
-  <path class="speaker-slash" d="M7 5.5 27 26.5" />
-</svg>`;
-
-let localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-let localClockFormatter = new Intl.DateTimeFormat("id-ID", {
-  timeZone: localZone,
-  hour: "2-digit", minute: "2-digit", second: "2-digit",
-  hourCycle: "h23"
-});
-
-function updateLocalClock() {
-  const now = new Date();
-  localClock.textContent = localClockFormatter.format(now);
-  localClock.dateTime = now.toISOString();
-  localTimeZone.textContent = localZone;
-}
-function refreshLocalTimeZone() {
-  const detected = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  if (detected !== localZone) {
-    localZone = detected;
-    localClockFormatter = new Intl.DateTimeFormat("id-ID", {
-      timeZone: localZone,
-      hour: "2-digit", minute: "2-digit", second: "2-digit",
-      hourCycle: "h23"
-    });
-  }
-  updateLocalClock();
-}
-refreshLocalTimeZone();
-const localClockTimer = window.setInterval(refreshLocalTimeZone, 1000);
-
-function isMusicActuallyOn() {
-  return !yukiAudio.paused && !yukiAudio.ended && !yukiAudio.muted && yukiAudio.volume > 0;
-}
-
-function updateSpeakerState() {
-  const playing = isMusicActuallyOn();
-  speakerIcon.innerHTML = playing ? speakerOnIcon : speakerOffIcon;
-  musicToggle.classList.toggle("is-on", playing);
-  musicToggle.classList.toggle("is-off", !playing);
-  musicToggle.setAttribute("aria-label", playing ? "Matikan musik" : "Nyalakan musik");
-  musicToggle.setAttribute("title", playing ? "Matikan musik" : "Nyalakan musik");
-  musicToggle.setAttribute("aria-pressed", String(playing));
-  musicToggle.dataset.audioState = playing ? "on" : "off";
-}
-
-let musicPreference = "on";
-let autoplayBlocked = false;
-let firstGestureHandled = false;
-
-async function startMusic(source = "automatic") {
-  if (musicPreference !== "on" || isMusicActuallyOn()) {
-    updateSpeakerState();
-    return isMusicActuallyOn();
-  }
-
-  try {
-    yukiAudio.muted = false;
-    await yukiAudio.play();
-    autoplayBlocked = false;
-    updateSpeakerState();
-    return true;
-  } catch (error) {
-    autoplayBlocked = error?.name === "NotAllowedError";
-    updateSpeakerState();
-    if (autoplayBlocked) {
-      console.info("Browser menahan autoplay bersuara; musik akan dicoba lagi setelah interaksi pertama.");
-    } else {
-      console.warn(`Musik belum dapat diputar (${source}). Periksa file audio dan koneksi aset.`, error);
+  for (const clock of clockTargets) {
+    const el = document.getElementById(clock.id);
+    if (!el) continue;
+    try {
+      el.textContent = new Intl.DateTimeFormat("id-ID", {
+        timeZone: clock.timezone,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      }).format(now);
+    } catch (_) {
+      el.textContent = "--:--:--";
     }
-    return false;
   }
 }
 
-function stopMusic() {
-  musicPreference = "off";
-  yukiAudio.pause();
-  updateSpeakerState();
+updateClocks();
+setInterval(updateClocks, 1000);
+
+// ---------- Local Clock Footer ----------
+function updateLocalClock() {
+  const el = document.getElementById("localClock");
+  if (!el) return;
+  const now = new Date();
+  el.textContent = new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false
+  }).format(now) + " Waktu lokal";
 }
 
-musicToggle.addEventListener("click", async () => {
-  if (isMusicActuallyOn()) {
-    stopMusic();
-    return;
-  }
-  musicPreference = "on";
-  await startMusic("speaker-button");
-});
+updateLocalClock();
+setInterval(updateLocalClock, 1000);
 
-yukiAudio.addEventListener("play", updateSpeakerState);
-yukiAudio.addEventListener("playing", updateSpeakerState);
-yukiAudio.addEventListener("pause", updateSpeakerState);
-yukiAudio.addEventListener("ended", updateSpeakerState);
-yukiAudio.addEventListener("volumechange", updateSpeakerState);
-yukiAudio.addEventListener("emptied", updateSpeakerState);
-yukiAudio.addEventListener("error", () => {
-  autoplayBlocked = false;
-  updateSpeakerState();
-  console.error("Audio ambient tidak dapat dimuat. Periksa assets/yuki-ambient.mp3.");
-});
+// ---------- Cek Status API (Dinamis) ----------
+(async function checkApiStatus() {
+  const badge = document.getElementById("apiStatusBadge");
+  if (!badge) return;
 
-function handleFirstUserGesture(event) {
-  if (firstGestureHandled) return;
-  firstGestureHandled = true;
-  document.removeEventListener("pointerdown", handleFirstUserGesture);
-  document.removeEventListener("keydown", handleFirstUserGesture);
-
-  // A tap directly on the speaker is handled by its click listener below.
-  if (event.target instanceof Element && event.target.closest("#musicToggle")) return;
-  if (musicPreference === "on" && !isMusicActuallyOn()) {
-    void startMusic("first-user-gesture");
-  }
-}
-
-document.addEventListener("pointerdown", handleFirstUserGesture, { passive: true });
-document.addEventListener("keydown", handleFirstUserGesture);
-
-// Try on page load. This succeeds automatically where the browser permits it.
-void startMusic("page-load");
-
-async function refreshApiStatus() {
-  if (!apiStatus) return;
   try {
-    const response = await fetch("/api/amv2/status", {
-      method: "GET",
-      headers: { "Accept": "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(8000)
-    });
-    const res = await fetch('/api/amv2/send', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ email })
-});
-const data = await res.json();
+    const res = await fetch("/api/amv2/status", { cache: "no-store" });
+    const data = await res.json();
 
-if (!res.ok || !data.status) {
-  // tampilkan error dari data.message
-} else {
-  // tampilkan data.message dari backend (jangan hardcode)
-}
-void refreshApiStatus();
-
-window.addEventListener("pageshow", () => {
-  if (musicPreference === "on" && !isMusicActuallyOn()) {
-    void startMusic("pageshow");
+    if (data.status && data.providerConfigured) {
+      badge.textContent = "ALIGHT MOTION DIRECT: READY";
+      badge.classList.add("status-ready");
+    } else {
+      badge.textContent = "BACKEND BELUM SIAP";
+      badge.classList.add("status-error");
+    }
+  } catch (_) {
+    badge.textContent = "BACKEND OFFLINE";
+    badge.classList.add("status-error");
   }
-});
+})();
 
-window.addEventListener("pagehide", () => {
-  window.clearInterval(clockTimer);
-  window.clearInterval(localClockTimer);
-  yukiAudio.pause();
-});
+// ---------- Audio & Speaker Control ----------
+const audio = document.getElementById("ambientAudio");
+const speakerBtn = document.getElementById("speakerBtn");
+
+if (audio && speakerBtn) {
+  audio.loop = true;
+  audio.volume = 0.5;
+
+  speakerBtn.addEventListener("click", () => {
+    if (audio.paused) {
+      audio.play().catch(() => {});
+      speakerBtn.classList.add("speaker-on");
+      speakerBtn.classList.remove("speaker-off");
+    } else {
+      audio.pause();
+      speakerBtn.classList.add("speaker-off");
+      speakerBtn.classList.remove("speaker-on");
+    }
+  });
+}
