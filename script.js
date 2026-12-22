@@ -327,7 +327,7 @@ async function refreshApiStatus() {
     if (data.providerConfigured) {
       apiStatus.textContent = "NEON + RESEND: READY";
       apiStatus.title = "Database Neon dan pengiriman email Resend terkonfigurasi."
-    } else if (data.sendConfigured || data.verifyConfigured) {
+    } else if (data.databaseConfigured || data.emailConfigured || data.appConfigured || data.secretConfigured) {
       apiStatus.textContent = "NEON + RESEND: PARTIAL";
       apiStatus.title = "Sebagian konfigurasi Neon atau Resend belum lengkap.";
     } else {
