@@ -2,24 +2,24 @@
 
 ## Midnight Navy Liquid Glass Edition
 
-The original Jostycoon V1.12 visual design, background image, ambient audio, world clock, speaker control, and responsive layout are preserved. The website is hosted on Vercel. The current account runtime uses Neon PostgreSQL and Resend; Firebase Authentication has not yet been wired into this branch.
+The existing visual design, background image, ambient audio, world clock, speaker controls, responsive layout, and existing form layout are retained. Account authentication uses Firebase Authentication Email Link, with Neon PostgreSQL storing the Jostycoon account mapping and server-side sessions.
 
 ## Authentication flow
 
 - A visitor enters an email address in the existing form.
-- The backend creates the account record in Neon (or refreshes the existing account's sign-in request).
-- Resend emails a private, one-time verification link. The link is never rendered in the website UI.
-- Opening the email link verifies the email and creates a server-side session.
-- Magic links expire after 15 minutes and can only be used once.
-- Session cookies are HttpOnly, Secure, and SameSite=Lax.
-- Email verification confirms account identity only; it does not confirm a third-party Premium subscription.
+- Firebase Authentication sends the sign-in link to the email address. The website does not display the link.
+- A first-time email-link sign-in creates the Firebase account automatically when the Email/Password and Email Link providers are enabled.
+- The callback completes Firebase email-link sign-in and obtains a Firebase ID token.
+- The backend verifies the ID token with Firebase Admin SDK, checks that the email is verified, maps the Firebase UID to the Jostycoon account, and creates a server-side session.
+- The session cookie is HttpOnly, Secure, and SameSite=Lax.
+- Firebase authentication confirms account identity only. It does not confirm or activate a third-party Premium subscription.
 
 ## Session management
 
 - `GET /api/amv2/session` checks the HttpOnly session cookie against the Neon session record.
 - `POST /api/amv2/logout` revokes the server-side session and clears the cookie.
-- Session tokens are stored as HMAC hashes in the database, not as raw bearer tokens.
-- Invalid, expired, and revoked sessions are rejected.
+- Session tokens are stored as HMAC hashes in Neon, not as raw bearer tokens.
+- Invalid, expired, revoked, or missing sessions are rejected.
 
 ## Subscription status boundary
 
@@ -28,73 +28,53 @@ The original Jostycoon V1.12 visual design, background image, ambient audio, wor
 - The browser cannot create or modify an entitlement.
 - Only a future server-side adapter using an official provider API or an authorized partner API may write verified records.
 
-The account login flow and subscription verification are deliberately separate. A Jostycoon email login is not proof of an Alight Motion Premium purchase.
-
 ## Database
 
-The active Neon project is the new Jostycoon database project. Its tables are:
-- `public.jostycoon_users`
-- `public.jostycoon_magic_tokens`
+Neon stores:
+- `public.jostycoon_users`, including the Firebase UID mapping
 - `public.jostycoon_sessions`
 - `public.jostycoon_entitlements`
 
-Authentication schema: `database/auth-schema.sql`.
-Subscription schema: `database/subscription-entitlements.sql`.
-Both schemas are applied to the connected Neon branch. Neon Auth's managed `neon_auth` schema is not modified by this application.
+The legacy magic-token table remains for compatibility and historical cleanup; the Firebase Email Link flow does not use it. Apply `database/firebase-auth-migration.sql` to add the Firebase UID column to an existing Neon database. The full schema is in `database/auth-schema.sql`.
 
-## Email delivery
+## Vercel environment variables
 
-Resend sends the verification email from a sender address on a verified domain. The API key must be stored as a Sensitive environment variable in Vercel and must never be committed to GitHub or pasted into chat.
+Required:
+- `DATABASE_URL` (provided by Neon integration)
+- `APP_BASE_URL`
+- `AUTH_TOKEN_SECRET` (at least 32 random characters)
+- `FIREBASE_API_KEY`
+- `FIREBASE_AUTH_DOMAIN`
+- `FIREBASE_PROJECT_ID`
+- `FIREBASE_APP_ID`
+- `FIREBASE_SERVICE_ACCOUNT_JSON` (Sensitive; full Firebase service-account JSON)
 
-## Android / Termux local setup
-
-1. Extract the project ZIP.
-2. Open the project folder in Acode.
-3. Install Node.js 18 or later in Termux.
-4. Install dependencies with `npm install`.
-5. Configure the environment variables listed in `VERCEL-ENV-SETUP.md`.
-6. Run `vercel dev --listen 0.0.0.0:3000`.
-7. Open `http://localhost:3000`.
+The Firebase Web configuration is public app configuration. The Firebase service-account JSON is a private credential and must be stored only as a Sensitive Vercel environment variable. Never commit it or paste it into chat.
 
 ## Vercel API routes
 
-| Endpoint | Method | Purpose |
+| Method | Endpoint | Purpose |
 |---|---|---|
-| /api/amv2/send | POST | Create/find an email account and send a private Resend verification link |
-| /api/amv2/verif | POST | Verify the one-time token and create a secure session cookie |
-| /api/amv2/status | GET | Report whether Neon, Resend, app origin, and token secret are configured |
-| /api/amv2/session | GET | Read the current authenticated Jostycoon session |
-| /api/amv2/logout | POST | Revoke the current server-side session and clear its cookie |
-| /api/amv2/subscription | GET | Read subscription state recorded by a trusted verifier |
-| /api/page | GET/HEAD | Serve HTML with dynamic Open Graph metadata |
+| GET | `/api/amv2/firebase-config` | Return public Firebase Web configuration |
+| GET | `/api/amv2/status` | Report Firebase/Neon configuration flags |
+| POST | `/api/amv2/verif` | Verify a Firebase ID token and create a Neon session |
+| GET | `/api/amv2/session` | Read the current Jostycoon session |
+| POST | `/api/amv2/logout` | Revoke the current server-side session |
+| GET | `/api/amv2/subscription` | Read an entitlement recorded by a trusted verifier |
 
-The status endpoint checks configuration only. It does not prove that Resend has accepted a message or that a mailbox received it. The subscription endpoint reads trusted records only; it does not activate a subscription.
-
-## Environment variables
-
-Required:
-- `DATABASE_URL` (provided by the Vercel Neon integration)
-- `RESEND_API_KEY`
-- `MAIL_FROM` (must use a verified sender domain)
-- `APP_BASE_URL`
-- `AUTH_TOKEN_SECRET` (at least 32 characters)
-
-Optional:
-- `OG_ALLOWED_HOSTS`
-
-See `.env.example` for placeholders. Do not commit real `.env` files, API keys, or private secrets.
+The legacy `POST /api/amv2/send` endpoint returns HTTP 410 and no longer sends Resend email. Email links are sent directly by Firebase Authentication.
 
 ## Audio and interface
 
-- Original `assets/yuki-background.jpg` and `assets/yuki-ambient.mp3` are retained.
-- Music continues to attempt autoplay and loop; browser policies may require a user gesture.
-- Speaker ON/OFF reflects actual playback. OFF displays one diagonal slash.
-- Midnight Navy Liquid Glass styling and responsive layout are retained.
+- Original background and ambient audio assets are retained.
+- Music attempts autoplay and loops; browser policies may require a user gesture.
+- Speaker ON/OFF reflects actual playback.
+- Midnight Navy Liquid Glass styling is retained.
 
-## Tests
+## Local checks
 
-Run `npm run check` and `npm test`. The suite covers API route validation, magic-token parsing, session/logout behavior, subscription endpoint authentication, frontend wiring, and packaging. A successful build or configuration check does not prove real email delivery; test with an email address you control after Resend is configured.
+Run `npm install`, `npm run check`, and `npm test` using Node.js 22 or later. Successful local or CI tests do not prove real email delivery. Test the email flow after Firebase is fully configured.
 
 ## Official subscription integration boundary
 
-See `docs/SUBSCRIPTION-INTEGRATION.md` before implementing any provider adapter. Do not accept subscription state from browser input or an unsigned third-party request.
+See `docs/SUBSCRIPTION-INTEGRATION.md`. Do not accept subscription state from browser input or an unsigned third-party request.
