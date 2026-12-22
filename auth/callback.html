@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07152F">
+  <title>Konfirmasi akun · Jostycoon</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    body{min-height:100vh;display:grid;place-items:center;padding:24px;background:#07152f;color:#fff;font-family:system-ui,sans-serif}
+    .callback-card{width:min(100%,520px);padding:30px;border:1px solid rgba(180,220,255,.38);border-radius:24px;background:rgba(16,44,84,.82);box-shadow:0 20px 60px rgba(0,0,0,.25);text-align:center}
+    .callback-mark{width:58px;height:58px;margin:0 auto 18px;border-radius:18px;display:grid;place-items:center;background:rgba(105,191,255,.16);font-size:30px;color:#9bd5ff}
+    .callback-card h1{font-size:clamp(24px,6vw,32px);margin:0 0 12px}
+    .callback-card p{line-height:1.6;color:#c6d7e9;margin:0 0 20px}
+    .callback-link{display:inline-block;color:#a6d9ff;text-decoration:none;font-weight:700}
+    #callbackStatus{min-height:28px}
+  </style>
+</head>
+<body>
+  <main class="callback-card">
+    <div class="callback-mark" aria-hidden="true">✓</div>
+    <h1>Konfirmasi akun</h1>
+    <p id="callbackStatus" role="status" aria-live="polite">Memeriksa tautan dan menyiapkan sesi akun…</p>
+    <a class="callback-link" href="/#console">Kembali ke Jostycoon</a>
+  </main>
+  <script type="module" src="./callback.js"></script>
+</body>
+</html>

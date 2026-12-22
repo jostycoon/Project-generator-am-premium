@@ -80,7 +80,7 @@
         <div class="step-label" data-reveal>01 / SEND</div>
         <div class="panel-heading" data-reveal>
           <span class="panel-icon">✉️</span>
-          <div><h3 id="send-title">Kirim link verif premium</h3><p>Masukkan email akun Anda.</p></div>
+          <div><h3 id="send-title">Kirim link masuk akun</h3><p>Masukkan email akun yang sudah terdaftar.</p></div>
         </div>
         <label for="email" data-reveal>Email penerima</label>
         <input id="email" type="email" maxlength="254" autocomplete="email" placeholder="nama@email.com" data-reveal>
@@ -96,7 +96,7 @@
         <div class="step-label cyan-label" data-reveal>02 / VERIFY</div>
         <div class="panel-heading" data-reveal>
           <span class="panel-icon cyan-icon">✓</span>
-          <div><h3 id="verify-title">Verifikasi link premium</h3><p>Tempel tautan yang diterima lewat email.</p></div>
+          <div><h3 id="verify-title">Verifikasi dan masuk</h3><p>Buka tautan email atau tempel tautannya di sini.</p></div>
         </div>
         <label for="verifyEmail" data-reveal>Email penerima</label>
         <input id="verifyEmail" type="email" maxlength="254" autocomplete="email" placeholder="nama@email.com" data-reveal>
@@ -106,7 +106,7 @@
           Verifikasi link <span aria-hidden="true">→</span>
         </button>
         <div id="verifyStatus" class="status-box result-box" role="status" aria-live="polite" data-reveal>
-          Hasil autentikasi akan ditampilkan di sini. Status Premium tidak diperiksa oleh endpoint autentikasi.
+          Hasil autentikasi akun akan ditampilkan di sini. Autentikasi tidak memeriksa status langganan.
         </div>
       </article>
     </div>
@@ -133,6 +133,6 @@
   <audio id="yukiAudio" src="./assets/yuki-ambient.mp3" preload="auto" autoplay loop></audio>
 </section>
 
-<script src="./script.js?v=1.12.0" defer></script>
+<script type="module" src="./script.js?v=1.12.0-supabase"></script>
 </body>
 </html>

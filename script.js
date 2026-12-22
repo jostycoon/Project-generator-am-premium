@@ -89,9 +89,10 @@ verifyBtn.addEventListener("click", async () => {
   setBusy(verifyBtn, true, "Memeriksa...");
   verifyStatus.textContent = "Memeriksa autentikasi...";
   try {
-    const data = await postJson("/api/amv2/verif", { email, magicLink });
+    const { verifySupabaseMagicLink } = await import("./supabase-auth.js");
+    const data = await verifySupabaseMagicLink(email, magicLink);
     verifyStatus.textContent =
-      "Email berhasil diverifikasi oleh penyedia autentikasi. Status atau entitlement Premium tidak diperiksa oleh proses autentikasi ini.";
+      data.message || "Akun berhasil diverifikasi dan sesi masuk dibuat.";
     linkEl.value = "";
   } catch (error) {
     verifyStatus.textContent = error.message || "Verifikasi gagal. Periksa email dan magic link.";
@@ -325,17 +326,17 @@ async function refreshApiStatus() {
     const data = await response.json();
     if (!response.ok || data.status !== true) throw new Error("Status API tidak tersedia.");
     if (data.providerConfigured) {
-      apiStatus.textContent = "AUTH CONFIG: READY";
-      apiStatus.title = "Konfigurasi endpoint pengiriman dan verifikasi tersedia.";
+      apiStatus.textContent = "SUPABASE AUTH: READY";
+      apiStatus.title = "Konfigurasi Supabase Auth tersedia; pengiriman email tetap perlu diuji."
     } else if (data.sendConfigured || data.verifyConfigured) {
-      apiStatus.textContent = "AUTH CONFIG: PARTIAL";
+      apiStatus.textContent = "SUPABASE AUTH: PARTIAL";
       apiStatus.title = "Sebagian konfigurasi autentikasi belum lengkap.";
     } else {
-      apiStatus.textContent = "AUTH CONFIG: BELUM";
-      apiStatus.title = "Atur environment provider autentikasi resmi di Vercel.";
+      apiStatus.textContent = "SUPABASE AUTH: BELUM";
+      apiStatus.title = "Atur SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, dan SUPABASE_REDIRECT_URL di Vercel."
     }
   } catch (_) {
-    apiStatus.textContent = "AUTH CONFIG: UNKNOWN";
+    apiStatus.textContent = "SUPABASE AUTH: UNKNOWN";
     apiStatus.title = "Tidak dapat membaca status konfigurasi API.";
   }
 }
