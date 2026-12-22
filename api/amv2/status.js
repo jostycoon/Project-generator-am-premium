@@ -1,4 +1,4 @@
-const { getProviderConfig, sendJson } = require("../../lib/auth-provider");
+const { getSupabaseConfig, sendJson } = require("../../lib/supabase-config");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
@@ -6,17 +6,18 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 405, { status: false, message: "Method tidak diizinkan." });
   }
 
-  const sendReady = getProviderConfig("AUTH_SEND_ENDPOINT", "AUTH_SEND_API_KEY").ready;
-  const verifyReady = getProviderConfig("AUTH_VERIFY_ENDPOINT", "AUTH_VERIFY_API_KEY").ready;
-  const ready = sendReady && verifyReady;
+  const config = getSupabaseConfig();
+  const ready = config.ready === true;
 
   return sendJson(res, 200, {
     status: true,
+    provider: "supabase",
     providerConfigured: ready,
-    sendConfigured: sendReady,
-    verifyConfigured: verifyReady,
+    supabaseConfigured: ready,
+    sendConfigured: ready,
+    verifyConfigured: ready,
     message: ready
-      ? "Konfigurasi endpoint autentikasi tersedia."
-      : "Konfigurasi provider autentikasi belum lengkap."
+      ? "Konfigurasi Supabase Auth tersedia."
+      : "Konfigurasi Supabase belum lengkap."
   });
 };
