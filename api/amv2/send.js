@@ -32,7 +32,7 @@ module.exports = async function handler(req, res) {
         "Accept": "application/json",
         "apikey": config.publishableKey
       },
-      body: JSON.stringify({ email, create_user: true }),
+      body: JSON.stringify({ email, create_user: false }),
       cache: "no-store",
       redirect: "manual",
       signal: AbortSignal.timeout(15000)
