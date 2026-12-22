@@ -8,7 +8,7 @@
   },
   "scripts": {
     "check": "node --check lib/auth-config.js && node --check lib/session.js && node --check lib/firebase-config.js && node --check lib/firebase-admin.js && node --check api/amv2/send.js && node --check api/amv2/verif.js && node --check api/amv2/status.js && node --check api/amv2/session.js && node --check api/amv2/logout.js && node --check api/amv2/subscription.js && node --check api/amv2/firebase-config.js && node --check api/page.js && node --input-type=module --check < script.js && node --input-type=module --check < auth/callback.js && node --input-type=module --check < auth/firebase-client.js",
-    "test": "node test-api-routes.js && node test-og-page.js && node test-frontend.js && node test-security.js && node test-session-api.js && node test-firebase-auth.js"
+    "test": "node --no-experimental-require-module test-firebase-runtime.js && node test-api-routes.js && node test-og-page.js && node test-frontend.js && node test-security.js && node test-session-api.js && node test-firebase-auth.js"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
