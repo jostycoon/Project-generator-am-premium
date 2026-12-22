@@ -7,7 +7,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "check": "node --check script.js && node --check lib/auth-provider.js && node --check api/amv2/send.js && node --check api/amv2/verif.js && node --check api/amv2/status.js && node --check api/page.js",
+    "check": "node --check lib/supabase-config.js && node --check api/supabase/config.js && node --check api/amv2/send.js && node --check api/amv2/verif.js && node --check api/amv2/status.js && node --check api/page.js && node --input-type=module --check < script.js && node --input-type=module --check < supabase-auth.js && node --input-type=module --check < auth/callback.js",
     "test": "node test-api-routes.js && node test-magic-link.js && node test-og-page.js && node test-frontend.js && node test-security.js"
   }
 }

@@ -2,107 +2,132 @@ const assert = require("node:assert/strict");
 const send = require("./api/amv2/send");
 const verify = require("./api/amv2/verif");
 const status = require("./api/amv2/status");
+const configRoute = require("./api/supabase/config");
 
 function makeRes() {
   return {
-    statusCode: 200, headers: {}, body: "",
+    statusCode: 200,
+    headers: {},
+    body: "",
     status(code) { this.statusCode = code; return this; },
     setHeader(key, value) { this.headers[key] = value; },
-    end(value) { this.body = value; },
+    end(value) { this.body = value || ""; },
     json() { return JSON.parse(this.body); }
   };
 }
+
 function check(condition, message) {
   assert.ok(condition, message);
 }
 
 (async () => {
-  const envNames = [
-    "AUTH_SEND_ENDPOINT", "AUTH_SEND_API_KEY", "AUTH_VERIFY_ENDPOINT",
-    "AUTH_VERIFY_API_KEY", "AUTH_ALLOWED_HOSTS"
-  ];
+  const envNames = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY", "SUPABASE_REDIRECT_URL"];
   const oldEnv = Object.fromEntries(envNames.map((key) => [key, process.env[key]]));
   const oldFetch = global.fetch;
   let passed = 0;
+
   try {
-    envNames.forEach((key) => delete process.env[key]);
+    for (const key of envNames) delete process.env[key];
 
     let res = makeRes();
+    await status({ method: "GET" }, res);
+    check(res.statusCode === 200 && res.json().providerConfigured === false, "status reports missing Supabase config");
+    passed++;
+
+    res = makeRes();
+    await configRoute({ method: "GET" }, res);
+    check(res.statusCode === 503 && res.json().code === "SUPABASE_NOT_CONFIGURED", "public config refuses missing configuration");
+    passed++;
+
+    res = makeRes();
     await send({ method: "GET" }, res);
-    check(res.statusCode === 405, "send rejects non-POST methods"); passed++;
+    check(res.statusCode === 405, "send only accepts POST");
+    passed++;
 
     res = makeRes();
-    await send({ method: "POST", body: { email: "not-an-email" } }, res);
-    check(res.statusCode === 400, "send validates email"); passed++;
+    await send({ method: "POST", body: { email: "bad-email" } }, res);
+    check(res.statusCode === 400, "send validates email");
+    passed++;
 
     res = makeRes();
     await send({ method: "POST", body: { email: "user@example.com" } }, res);
-    check(res.statusCode === 503 && res.json().code === "AUTH_SEND_PROVIDER_NOT_CONFIGURED", "send reports missing provider configuration"); passed++;
+    check(res.statusCode === 503, "send requires Supabase config");
+    passed++;
 
-    process.env.AUTH_SEND_ENDPOINT = "https://auth.example.test/send";
-    process.env.AUTH_SEND_API_KEY = "test-send-key";
-    process.env.AUTH_ALLOWED_HOSTS = "auth.example.test,verify.example.test";
-    let observed;
+    Object.assign(process.env, {
+      SUPABASE_URL: "https://project-ref.supabase.co",
+      SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_key",
+      SUPABASE_REDIRECT_URL: "https://generator-am-premium-1tahun.vercel.app/auth/callback.html"
+    });
+
     global.fetch = async (url, options) => {
-      observed = { url: String(url), options };
-      return { ok: true, status: 200, text: async () => JSON.stringify({ status: true, message: "queued" }) };
+      check(String(url).startsWith("https://project-ref.supabase.co/auth/v1/otp?"), "send targets Supabase Auth OTP endpoint");
+      check(new URL(String(url)).searchParams.get("redirect_to") === process.env.SUPABASE_REDIRECT_URL, "send uses configured callback URL");
+      check(options.headers.apikey === "sb_publishable_test_key", "send uses publishable key header");
+      check(options.redirect === "manual", "send does not follow redirects");
+      const body = JSON.parse(options.body);
+      check(body.email === "user@example.com" && body.create_user === false, "send requests existing-account magic link only");
+      return { ok: true, status: 200, text: async () => "{}" };
     };
+
     res = makeRes();
     await send({ method: "POST", body: { email: "user@example.com" } }, res);
-    check(res.statusCode === 200 && res.json().status === true, "send accepts normalized provider success");
-    check(observed.options.headers["x-api-key"] === "test-send-key", "send keeps API key server-side in request header");
-    check(observed.options.redirect === "manual", "send rejects automatic redirects");
-    check(JSON.parse(observed.options.body).email === "user@example.com", "send sends only validated email");
-    passed += 4;
-
-    process.env.AUTH_SEND_ENDPOINT = "https://not-allowed.example.test/send";
-    let fetchWasCalled = false;
-    global.fetch = async () => { fetchWasCalled = true; throw new Error("must not call"); };
-    res = makeRes();
-    await send({ method: "POST", body: { email: "user@example.com" } }, res);
-    check(res.statusCode === 503 && !fetchWasCalled, "send refuses endpoint outside hostname allowlist"); passed++;
-
-    process.env.AUTH_VERIFY_ENDPOINT = "https://verify.example.test/verify";
-    process.env.AUTH_VERIFY_API_KEY = "test-verify-key";
-    global.fetch = async (url, options) => {
-      observed = { url: String(url), options };
-      return { ok: true, status: 200, text: async () => JSON.stringify({ status: true, result: { emailVerified: true } }) };
-    };
-    res = makeRes();
-    await verify({ method: "POST", body: { email: "user@example.com", magicLink: "https://identity.example.test/action?code=sample" } }, res);
-    check(res.statusCode === 200 && res.json().result.emailVerified === true, "verify accepts explicit provider emailVerified true"); passed++;
-    check(observed.options.headers["x-api-key"] === "test-verify-key", "verify uses verification-specific server secret"); passed++;
-
-    global.fetch = async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ status: true, result: { emailVerified: false } }) });
-    res = makeRes();
-    await verify({ method: "POST", body: { email: "user@example.com", magicLink: "https://identity.example.test/action?code=sample" } }, res);
-    check(res.statusCode === 401 && res.json().code === "EMAIL_NOT_VERIFIED", "verify rejects unverified email"); passed++;
-
-    global.fetch = async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ result: { emailVerified: true } }) });
-    res = makeRes();
-    await verify({ method: "POST", body: { email: "user@example.com", magicLink: "https://identity.example.test/action?code=sample" } }, res);
-    check(res.statusCode === 502 && res.json().code === "AUTH_PROVIDER_RESPONSE_UNEXPECTED", "verify requires an accepted provider response envelope"); passed++;
+    check(res.statusCode === 200 && res.json().status === true, "send accepts Supabase success");
+    passed += 6;
 
     res = makeRes();
-    await verify({ method: "POST", body: { email: "user@example.com", magicLink: "http://identity.example.test/action?code=sample" } }, res);
-    check(res.statusCode === 400, "verify rejects non-HTTPS magic links"); passed++;
+    await configRoute({ method: "GET" }, res);
+    const publicConfig = res.json();
+    check(res.statusCode === 200 && publicConfig.supabase.publishableKey === "sb_publishable_test_key", "config returns publishable key for browser client");
+    check(!JSON.stringify(publicConfig).includes("service_role"), "config never exposes service-role key");
+    passed += 2;
 
-    let invalidLinkReachedProvider = false;
-    global.fetch = async () => { invalidLinkReachedProvider = true; throw new Error("invalid magic link must not reach provider"); };
-    res = makeRes();
-    await verify({ method: "POST", body: { email: "user@example.com", magicLink: "https://identity.example.test/no-code" } }, res);
-    check(res.statusCode === 400 && res.json().code === "MAGIC_LINK_INVALID" && !invalidLinkReachedProvider, "verify rejects HTTPS URLs without an authentication code before provider call"); passed++;
-
-    process.env.AUTH_SEND_ENDPOINT = "https://auth.example.test/send";
     res = makeRes();
     await status({ method: "GET" }, res);
-    check(res.statusCode === 200 && res.json().providerConfigured === true, "status reports configuration without exposing secrets"); passed++;
+    check(res.json().providerConfigured === true && res.json().provider === "supabase", "status reports Supabase configuration");
+    check(!JSON.stringify(res.json()).includes("sb_publishable_test_key"), "status does not expose keys");
+    passed += 2;
+
+    global.fetch = async (url, options) => {
+      check(String(url) === "https://project-ref.supabase.co/auth/v1/verify", "verification targets Supabase verify endpoint");
+      check(options.headers.apikey === "sb_publishable_test_key", "verification uses publishable key");
+      const body = JSON.parse(options.body);
+      check(body.token === "sample-token" && body.type === "magiclink", "verification sends parsed Supabase token");
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({
+          access_token: "mock-access-token",
+          refresh_token: "mock-refresh-token",
+          token_type: "bearer",
+          expires_in: 3600,
+          user: { id: "user-id", email: "user@example.com" }
+        })
+      };
+    };
 
     res = makeRes();
-    await status({ method: "POST" }, res);
-    check(res.statusCode === 405, "status only permits GET"); passed++;
+    await verify({
+      method: "POST",
+      body: {
+        email: "user@example.com",
+        magicLink: "https://project-ref.supabase.co/auth/v1/verify?token=sample-token&type=magiclink"
+      }
+    }, res);
+    check(res.statusCode === 200 && res.json().session.access_token === "mock-access-token", "verify returns a Supabase session after successful verification");
+    passed += 4;
 
-    console.log(`Passed ${passed} API route tests.`);
+    res = makeRes();
+    await verify({ method: "POST", body: { email: "bad", magicLink: "https://project-ref.supabase.co/auth/v1/verify?token=x&type=magiclink" } }, res);
+    check(res.statusCode === 400, "verify validates email");
+    passed++;
+
+    res = makeRes();
+    await verify({ method: "POST", body: { email: "user@example.com", magicLink: "http://project-ref.supabase.co/auth/v1/verify?token=x&type=magiclink" } }, res);
+    check(res.statusCode === 400, "verify rejects non-HTTPS link");
+    passed++;
+
+    console.log("Passed " + passed + " Supabase API route assertions.");
   } finally {
     global.fetch = oldFetch;
     for (const key of envNames) {

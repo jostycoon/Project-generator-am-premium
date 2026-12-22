@@ -1,47 +1,105 @@
-# Pengaturan Environment Variable Vercel
+# Supabase + Vercel Environment Setup
 
-Panduan ini dipakai setelah ZIP diekstrak dan proyek diimpor ke Vercel.
+This project uses Supabase Auth for email magic-link authentication and Supabase Postgres for user data. Vercel continues to host the website and API routes.
 
-## A. Siapkan provider autentikasi
+## 1. Vercel project
 
-Pastikan kamu memiliki izin memakai provider yang menyediakan pengiriman dan verifikasi magic link. Minta dokumentasi request/response resminya. Provider harus mendukung HTTPS, header `x-api-key`, JSON request, dan kontrak respons yang ditentukan di README. Jika format providermu berbeda, diperlukan penyesuaian adapter sebelum integrasi dapat dinyatakan cocok.
+Use the existing Vercel project:
+- Project: project-generator-am-premium-1tahun
+- Production domain: https://generator-am-premium-1tahun.vercel.app
+- Callback path: /auth/callback.html
 
-## B. Tambahkan variabel
+Do not create a second Vercel project for this integration.
 
-1. Buka Vercel Dashboard.
-2. Pilih proyek Generator AM Prem Jostycoon.
-3. Buka **Settings → Environment Variables**.
-4. Tambahkan satu per satu variabel berikut:
+## 2. Create a Supabase project
 
-| Name | Contoh format nilai (ganti dengan nilai asli) |
+1. Open https://supabase.com/dashboard.
+2. Create a project named jostycoon-am-generator.
+3. Select a region close to Indonesia, such as Southeast Asia (Singapore), if available.
+4. Wait for the project to finish provisioning.
+5. Open Project Settings → API Keys.
+6. Copy the Project URL and the Publishable key (sb_publishable_...). The legacy anon key is also supported by the code.
+
+Never use the service_role key in the browser or put it in GitHub. This integration does not need a service_role key.
+
+## 3. Configure Supabase Auth URLs
+
+In Supabase, open Authentication → URL Configuration.
+
+Set Site URL to:
+https://generator-am-premium-1tahun.vercel.app
+
+Add this exact Redirect URL:
+https://generator-am-premium-1tahun.vercel.app/auth/callback.html
+
+If you use a custom production domain later, add its callback URL separately. Preview deployments need their own allowed redirect URLs if you intend to test magic links on Preview.
+
+Email provider and magic-link sign-in must be enabled in Authentication settings. The application is configured to sign in existing users only (create_user: false); it will not create new accounts automatically.
+
+## 4. Add Vercel Environment Variables
+
+Open Vercel → project-generator-am-premium-1tahun → Settings → Environment Variables.
+
+Add these three variables to Production. Add to Preview/Development only if those environments will be used.
+
+| Name | Value |
 |---|---|
-| `AUTH_SEND_ENDPOINT` | `https://auth.example.com/api/send-link` |
-| `AUTH_SEND_API_KEY` | secret pengiriman dari provider |
-| `AUTH_VERIFY_ENDPOINT` | `https://auth.example.com/api/verify-link` |
-| `AUTH_VERIFY_API_KEY` | secret verifikasi dari provider |
-| `AUTH_ALLOWED_HOSTS` | `auth.example.com` |
-| `OG_ALLOWED_HOSTS` | `generator-domainmu.vercel.app` (opsional untuk custom host yang tidak terdeteksi otomatis) |
+| SUPABASE_URL | Project URL from Supabase, e.g. https://your-project-ref.supabase.co |
+| SUPABASE_PUBLISHABLE_KEY | Publishable key beginning sb_publishable_ (or legacy anon key) |
+| SUPABASE_REDIRECT_URL | https://generator-am-premium-1tahun.vercel.app/auth/callback.html |
 
-Untuk beberapa domain provider, gunakan daftar hostname dipisahkan koma, misalnya `auth.example.com,verify.example.com`. Jangan masukkan protokol, path, atau API Key ke `AUTH_ALLOWED_HOSTS`.
+The Project URL and publishable key are intentionally returned by the same-origin /api/supabase/config endpoint to the browser. They are not service secrets. Database security must be enforced with Row Level Security.
 
-5. Pilih scope Production, Preview, dan/atau Development sesuai kebutuhan.
-6. Klik Save.
-7. Redeploy proyek agar environment variable diterapkan ke deployment baru.
+Do not add SUPABASE_SERVICE_ROLE_KEY. Do not commit .env files.
 
-## C. Verifikasi konfigurasi
+## 5. Apply the database migration
 
-Buka `https://DOMAIN-PROYEK.vercel.app/api/amv2/status`.
+The repository includes:
+supabase/migrations/202612220001_profiles.sql
 
-- `sendConfigured: true`: URL pengiriman, key, dan host allowlist valid secara konfigurasi.
-- `verifyConfigured: true`: URL verifikasi, key, dan host allowlist valid secara konfigurasi.
-- `providerConfigured: true`: keduanya siap secara konfigurasi.
+Open Supabase → SQL Editor, paste the migration file, and run it once. It creates public.profiles with Row Level Security so each signed-in user can access only their own profile row.
 
-Status ini belum melakukan request ke provider. Uji pengiriman magic link dan verifikasi dengan akun uji yang kamu kuasai.
+The migration is also suitable for applying with the Supabase CLI. It has not been applied by this repository commit alone.
 
-## D. Keamanan
+## 6. Redeploy Vercel
 
-- Jangan commit `.env` atau mengirim nilai secret ke chat.
-- `.env.example` hanya berisi placeholder, bukan secret asli.
-- Jika secret pernah terpublikasi, cabut/rotasi di dashboard provider lalu perbarui Vercel.
-- Jangan mengganti endpoint dengan layanan yang tidak kamu miliki atau tidak memberi izin integrasi.
-- Jangan percaya pada status Premium dari sekadar email terverifikasi. Membership harus diperiksa melalui jalur entitlement resmi yang terpisah.
+After adding the three variables:
+1. Save the variables.
+2. Open Deployments.
+3. Redeploy the newest Production deployment, or push a new commit to main.
+4. Wait until the deployment is Ready.
+
+## 7. Verify
+
+Open:
+https://generator-am-premium-1tahun.vercel.app/api/amv2/status
+
+Expected when all three values are present and correctly formatted:
+- status: true
+- provider: supabase
+- providerConfigured: true
+- sendConfigured: true
+- verifyConfigured: true
+
+This is a configuration check, not a live login test.
+
+Then test with an email account you control:
+1. Enter the existing email address in Jostycoon.
+2. Press Kirim link.
+3. Open the message and click the magic link in the same browser.
+4. The callback page should finish login and return to /#console.
+5. Alternatively, paste a complete Supabase verification URL into the manual verification field.
+
+Supabase may rate-limit repeated email requests. Its default hosted email service is intended for testing and has sending limits; configure a custom SMTP provider in Supabase for reliable production delivery.
+
+## 8. Existing provider variables
+
+The old AUTH_SEND_ENDPOINT, AUTH_SEND_API_KEY, AUTH_VERIFY_ENDPOINT, AUTH_VERIFY_API_KEY, and AUTH_ALLOWED_HOSTS variables are no longer read by the new Supabase authentication routes. Keep them until Supabase login is verified, then remove them from Vercel and revoke any old provider credentials you no longer use.
+
+## 9. Important security notes
+
+- The browser receives only the Supabase Project URL and publishable key.
+- Do not use service_role or secret keys in frontend code.
+- Enable and retain Row Level Security on user tables.
+- Email authentication does not grant or verify any third-party Premium subscription.
+- Premium entitlement, if your app has a lawful entitlement system, must be checked independently by an authorized source.
