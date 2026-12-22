@@ -4,7 +4,7 @@ let firebaseClientPromise;
 
 function validEmail(value) {
   return typeof value === "string" && value.length <= 254 &&
-    /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value);
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 async function getFirebaseClient() {
