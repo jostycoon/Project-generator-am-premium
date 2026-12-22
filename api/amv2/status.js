@@ -7,7 +7,6 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 405, { status: false, message: 'Method tidak diizinkan.' });
   }
 
-  // fetch bawaan Node.js 18+ — cukup cek typeof
   const ready = typeof fetch === 'function';
 
   return sendJson(res, 200, {
