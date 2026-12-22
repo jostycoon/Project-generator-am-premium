@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - backend-account-subscription-api
+      - firebase-email-link-migration
   pull_request:
     branches:
       - main
+      - backend-account-subscription-api
 
 permissions:
   contents: read
