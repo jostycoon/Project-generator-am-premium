@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07152F">
+<title>Verifikasi Akun — Jostycoon</title>
+<link rel="preload" as="image" href="../assets/yuki-background.jpg">
+<style>
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{display:grid;place-items:center;padding:24px;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#07152f}
+.bg{position:fixed;inset:0;background:url("../assets/yuki-background.jpg") center 24%/cover no-repeat;z-index:-2}
+.shade{position:fixed;inset:0;background:linear-gradient(180deg,rgba(4,15,42,.58),rgba(4,15,42,.9));z-index:-1}
+.card{width:min(100%,480px);padding:28px;border:1px solid rgba(150,220,255,.35);border-radius:26px;background:rgba(5,18,48,.68);box-shadow:0 24px 80px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.2);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.mark{width:54px;height:54px;display:grid;place-items:center;margin-bottom:18px;border:1px solid rgba(105,215,255,.6);border-radius:18px;background:rgba(18,139,255,.3);font-size:26px}
+.eyebrow{color:#78d7ff;font-size:10px;font-weight:800;letter-spacing:2px}
+h1{margin:9px 0;font-size:25px;letter-spacing:-.6px}
+p{color:rgba(255,255,255,.74);font-size:13px;line-height:1.7}
+.status{margin:20px 0;padding:14px;border:1px solid rgba(105,215,255,.3);border-radius:14px;background:rgba(255,255,255,.07);font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.account{display:block;margin-top:8px;color:#a6e9ff;font-weight:700}
+a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 17px;border-radius:13px;color:#fff;text-decoration:none;font-size:12px;font-weight:700;background:linear-gradient(110deg,rgba(18,139,255,.8),rgba(105,215,255,.38));border:1px solid rgba(180,235,255,.4)}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div><div class="shade" aria-hidden="true"></div>
+<main class="card">
+  <div class="mark" aria-hidden="true">✓</div>
+  <div class="eyebrow">JOSTYCOON ACCOUNT</div>
+  <h1>Memverifikasi sesi</h1>
+  <p>Halaman ini menyelesaikan proses masuk dari tautan email akun Anda.</p>
+  <div class="status" id="callbackStatus" role="status" aria-live="polite">Menyiapkan verifikasi…</div>
+  <span class="account" id="callbackEmail"></span>
+  <a href="../#console">Kembali ke dashboard</a>
+</main>
+<script type="module" src="./callback.js"></script>
+</body>
+</html>

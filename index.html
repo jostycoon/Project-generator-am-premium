@@ -72,44 +72,93 @@
   <section id="console" class="dashboard">
     <div class="section-heading" data-reveal>
       <div><span class="eyebrow">ACCOUNT WORKSPACE</span><h2>Autentikasi akun</h2></div>
-      <span id="apiStatus" class="top-tag compact" role="status" aria-live="polite">MEMERIKSA API</span>
+      <span id="apiStatus" class="top-tag compact" role="status" aria-live="polite">MEMERIKSA AUTH</span>
     </div>
 
-    <div class="form-grid">
-      <article class="glass-panel" aria-labelledby="send-title">
-        <div class="step-label" data-reveal>01 / SEND</div>
+    <p class="workflow-intro" data-reveal>
+      Ikuti tiga tahap untuk masuk menggunakan tautan email. Tautan hanya diproses oleh project Supabase yang dikonfigurasi.
+    </p>
+
+    <nav class="auth-steps" id="authSteps" aria-label="Tahapan autentikasi">
+      <div class="auth-step is-active" data-step-indicator="1" aria-current="step">
+        <span class="auth-step-number">01</span>
+        <span class="auth-step-copy"><strong>Email</strong><small>Kirim tautan</small></span>
+      </div>
+      <div class="auth-step" data-step-indicator="2">
+        <span class="auth-step-number">02</span>
+        <span class="auth-step-copy"><strong>Verifikasi</strong><small>Konfirmasi link</small></span>
+      </div>
+      <div class="auth-step" data-step-indicator="3">
+        <span class="auth-step-number">03</span>
+        <span class="auth-step-copy"><strong>Selesai</strong><small>Sesi akun aktif</small></span>
+      </div>
+    </nav>
+
+    <div class="workflow-layout">
+      <article id="sendPanel" class="glass-panel workflow-card" data-workflow-panel="1" aria-labelledby="send-title">
+        <div class="step-label" data-reveal>01 / EMAIL</div>
         <div class="panel-heading" data-reveal>
-          <span class="panel-icon">✉️</span>
-          <div><h3 id="send-title">Kirim link verif premium</h3><p>Masukkan email akun Anda.</p></div>
+          <span class="panel-icon">✉</span>
+          <div><h3 id="send-title">Kirim tautan masuk</h3><p>Masukkan email akun yang sudah terdaftar.</p></div>
         </div>
-        <label for="email" data-reveal>Email penerima</label>
+        <label for="email" data-reveal>Email akun</label>
         <input id="email" type="email" maxlength="254" autocomplete="email" placeholder="nama@email.com" data-reveal>
         <button id="sendBtn" class="button button-primary full-button" type="button" data-reveal>
-          Kirim link <span aria-hidden="true">→</span>
+          Kirim tautan <span aria-hidden="true">→</span>
         </button>
         <div id="sendStatus" class="status-box" role="status" aria-live="polite" data-reveal>
-          Setelah pengiriman berhasil, periksa inbox dan folder spam email Anda.
+          Tautan masuk akan dikirim ke alamat email yang terdaftar.
         </div>
       </article>
 
-      <article class="glass-panel verify-panel" aria-labelledby="verify-title">
+      <article id="verifyPanel" class="glass-panel workflow-card verify-panel" data-workflow-panel="2" aria-labelledby="verify-title" hidden>
         <div class="step-label cyan-label" data-reveal>02 / VERIFY</div>
         <div class="panel-heading" data-reveal>
           <span class="panel-icon cyan-icon">✓</span>
-          <div><h3 id="verify-title">Verifikasi link premium</h3><p>Tempel tautan yang diterima lewat email.</p></div>
+          <div><h3 id="verify-title">Verifikasi tautan email</h3><p>Tempel tautan Supabase yang diterima melalui email.</p></div>
         </div>
-        <label for="verifyEmail" data-reveal>Email penerima</label>
+        <label for="verifyEmail" data-reveal>Email akun</label>
         <input id="verifyEmail" type="email" maxlength="254" autocomplete="email" placeholder="nama@email.com" data-reveal>
-        <label for="magicLink" data-reveal>Link verifikasi</label>
-        <textarea id="magicLink" rows="4" maxlength="12000" placeholder="Tempel link lengkap di sini…" spellcheck="false" data-reveal></textarea>
-        <button id="verifyBtn" class="button button-secondary full-button" type="button" data-reveal>
-          Verifikasi link <span aria-hidden="true">→</span>
-        </button>
+        <label for="magicLink" data-reveal>Tautan verifikasi</label>
+        <textarea id="magicLink" rows="4" maxlength="12000" placeholder="Tempel tautan lengkap di sini…" spellcheck="false" data-reveal></textarea>
+        <div class="workflow-actions">
+          <button id="backToEmailBtn" class="button button-quiet" type="button">Kembali</button>
+          <button id="verifyBtn" class="button button-secondary" type="button">
+            Verifikasi tautan <span aria-hidden="true">→</span>
+          </button>
+        </div>
         <div id="verifyStatus" class="status-box result-box" role="status" aria-live="polite" data-reveal>
-          Hasil autentikasi akan ditampilkan di sini. Status Premium tidak diperiksa oleh endpoint autentikasi.
+          Tautan diperiksa terhadap project Supabase yang terhubung.
         </div>
       </article>
+
+      <article id="completePanel" class="glass-panel workflow-card completion-panel" data-workflow-panel="3" aria-labelledby="complete-title" hidden>
+        <div class="completion-mark" aria-hidden="true">✓</div>
+        <div class="eyebrow">VERIFICATION COMPLETE</div>
+        <h3 id="complete-title">Email berhasil diverifikasi</h3>
+        <p class="completion-copy">Sesi masuk akun berhasil dipulihkan melalui Supabase Auth.</p>
+        <div class="verified-account">
+          <span>Email akun</span>
+          <strong id="verifiedEmail">—</strong>
+        </div>
+        <div id="completeStatus" class="status-box" role="status" aria-live="polite">
+          Sesi autentikasi aktif pada browser ini.
+        </div>
+        <button id="newFlowBtn" class="button button-primary full-button" type="button">
+          Mulai sesi lain <span aria-hidden="true">↗</span>
+        </button>
+      </article>
     </div>
+
+    <section class="activity-panel" aria-labelledby="activity-title">
+      <div class="activity-heading">
+        <div><span class="eyebrow">PROCESS MONITOR</span><h3 id="activity-title">Log aktivitas</h3></div>
+        <span class="activity-indicator"><i></i> LIVE</span>
+      </div>
+      <ol id="activityLog" class="activity-list" aria-live="polite" aria-relevant="additions">
+        <li class="activity-item is-info"><span class="activity-dot"></span><span class="activity-message">Dashboard siap. Menunggu proses autentikasi.</span><time>—</time></li>
+      </ol>
+    </section>
   </section>
 </main>
 
@@ -133,6 +182,6 @@
   <audio id="yukiAudio" src="./assets/yuki-ambient.mp3" preload="auto" autoplay loop></audio>
 </section>
 
-<script src="./script.js?v=1.12.0" defer></script>
+<script type="module" src="./script.js?v=1.12.0" defer></script>
 </body>
 </html>
