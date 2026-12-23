@@ -1,3 +1,4 @@
+import { requestFirebaseEmailLink, completeFirebaseEmailLink, signOutFirebaseClient } from "./auth/firebase-client.js";
 // Generator AM Prem Jostycoon V1.12
 const emailEl = document.querySelector("#email");
 const verifyEmailEl = document.querySelector("#verifyEmail");
@@ -6,6 +7,58 @@ const sendBtn = document.querySelector("#sendBtn");
 const verifyBtn = document.querySelector("#verifyBtn");
 const sendStatus = document.querySelector("#sendStatus");
 const verifyStatus = document.querySelector("#verifyStatus");
+const manualModeBtn = document.querySelector("#manualModeBtn");
+const manualPanel = document.querySelector("#manualPanel");
+const activityLog = document.querySelector("#autoLog");
+const activityState = document.querySelector("#activityState");
+const accountStateBadge = document.querySelector("#accountStateBadge");
+const accountEmailNode = document.querySelector("#accountEmail");
+const subscriptionStateNode = document.querySelector("#subscriptionState");
+const subscriptionProviderNode = document.querySelector("#subscriptionProvider");
+const subscriptionExpiryNode = document.querySelector("#subscriptionExpiry");
+const accountStatusMessage = document.querySelector("#accountStatusMessage");
+const refreshAccountBtn = document.querySelector("#refreshAccountBtn");
+const logoutBtn = document.querySelector("#logoutBtn");
+
+
+const flowStepNodes = [...document.querySelectorAll("[data-flow-step]")];
+function setFlowStep(activeStep) {
+  flowStepNodes.forEach((node) => {
+    const step = Number(node.dataset.flowStep);
+    node.classList.toggle("is-active", step === activeStep);
+    node.classList.toggle("is-done", step < activeStep);
+    if (step === activeStep) node.setAttribute("aria-current", "step");
+    else node.removeAttribute("aria-current");
+  });
+}
+setFlowStep(1);
+
+function addActivity(step, message, isError = false) {
+  if (!activityLog) return;
+  const row = document.createElement("div");
+  row.className = "log-entry";
+  const marker = document.createElement("span");
+  marker.className = isError ? "log-step is-error" : "log-step";
+  marker.textContent = (isError ? "✕ " : "✓ ") + step.toUpperCase();
+  const detail = document.createElement("span");
+  detail.textContent = message;
+  row.append(marker, detail);
+  activityLog.appendChild(row);
+  activityLog.scrollTop = activityLog.scrollHeight;
+}
+
+function setActivityState(label, isError = false) {
+  if (!activityState) return;
+  activityState.textContent = label;
+  activityState.classList.toggle("is-error", isError);
+}
+
+function setStatusBox(node, message, state = "") {
+  if (!node) return;
+  node.textContent = message;
+  node.classList.remove("ok", "err");
+  if (state) node.classList.add(state);
+}
 
 function validEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 254;
@@ -52,20 +105,37 @@ async function postJson(path, body) {
 sendBtn.addEventListener("click", async () => {
   const email = emailEl.value.trim();
   if (!validEmail(email)) {
-    sendStatus.textContent = "Masukkan alamat email yang valid.";
+    setStatusBox(sendStatus, "Masukkan alamat email yang valid.", "err");
     emailEl.focus();
     return;
   }
 
+  activityLog.innerHTML = "";
+  setActivityState("RUNNING");
+  addActivity("init", "Menyiapkan tautan masuk untuk email yang Anda masukkan.");
   setBusy(sendBtn, true, "Mengirim...");
-  sendStatus.textContent = "Menghubungi layanan autentikasi...";
+  setStatusBox(sendStatus, "Menghubungi Firebase Authentication...");
+
   try {
-    const data = await postJson("/api/amv2/send", { email });
+    await requestFirebaseEmailLink(email);
+    setFlowStep(2);
     verifyEmailEl.value = email;
-    sendStatus.textContent =
-      `${data.message || "Permintaan berhasil diproses."} Silakan buka tautan verifikasi yang dikirim ke email Anda.`;
+    addActivity("email", "Permintaan tautan masuk diterima oleh Firebase Authentication.");
+    addActivity("inbox", "Buka inbox email Anda dan pilih tautan masuk dari Jostycoon.");
+    setActivityState("WAITING FOR INBOX");
+    setStatusBox(
+      sendStatus,
+      "Permintaan pengiriman berhasil. Buka email Anda untuk menyelesaikan login otomatis.",
+      "ok"
+    );
   } catch (error) {
-    sendStatus.textContent = error.message || "Pengiriman gagal. Coba lagi.";
+    addActivity("error", error.message || "Tautan belum dapat dikirim.", true);
+    setActivityState("FAILED", true);
+    setStatusBox(
+      sendStatus,
+      error.message || "Link email belum dapat dikirim. Periksa konfigurasi Firebase.",
+      "err"
+    );
   } finally {
     setBusy(sendBtn, false);
   }
@@ -76,27 +146,56 @@ verifyBtn.addEventListener("click", async () => {
   const magicLink = linkEl.value.trim();
 
   if (!validEmail(email)) {
-    verifyStatus.textContent = "Masukkan email yang menerima magic link.";
+    setStatusBox(verifyStatus, "Masukkan email yang menerima tautan masuk.", "err");
     verifyEmailEl.focus();
     return;
   }
   if (!magicLink) {
-    verifyStatus.textContent = "Tempel magic link lengkap terlebih dahulu.";
+    setStatusBox(verifyStatus, "Tempel tautan Firebase yang diterima melalui email.", "err");
     linkEl.focus();
     return;
   }
 
   setBusy(verifyBtn, true, "Memeriksa...");
-  verifyStatus.textContent = "Memeriksa autentikasi...";
+  setStatusBox(verifyStatus, "Memverifikasi tautan Firebase...");
+  addActivity("verify", "Memvalidasi tautan dan email penerima.");
+
   try {
-    const data = await postJson("/api/amv2/verif", { email, magicLink });
-    verifyStatus.textContent =
-      data.message || "Akun berhasil diverifikasi dan sesi masuk dibuat.";
+    const data = await completeFirebaseEmailLink(email, magicLink);
+    setFlowStep(3);
+    setStatusBox(
+      verifyStatus,
+      data.message || "Email berhasil diverifikasi dan sesi Jostycoon dibuat.",
+      "ok"
+    );
+    setActivityState("ACCOUNT READY");
+    addActivity("account", "Verifikasi akun berhasil. Sesi Jostycoon telah dibuat.");
     linkEl.value = "";
+    await refreshAccountPanel();
   } catch (error) {
-    verifyStatus.textContent = error.message || "Verifikasi gagal. Periksa email dan magic link.";
+    setStatusBox(
+      verifyStatus,
+      error.message || "Verifikasi gagal. Periksa email dan tautan.",
+      "err"
+    );
+    addActivity("error", error.message || "Verifikasi gagal.", true);
+    setActivityState("VERIFY FAILED", true);
   } finally {
     setBusy(verifyBtn, false);
+  }
+});
+
+manualModeBtn?.addEventListener("click", () => {
+  const opening = manualPanel.classList.contains("is-hidden");
+  manualPanel.classList.toggle("is-hidden", !opening);
+  manualModeBtn.setAttribute("aria-expanded", String(opening));
+  manualModeBtn.textContent = opening ? "Tutup mode manual ×" : "Buka mode manual ↗";
+  if (opening) {
+    const sentEmail = emailEl.value.trim();
+    if (validEmail(sentEmail) && !verifyEmailEl.value.trim()) {
+      verifyEmailEl.value = sentEmail;
+    }
+    manualPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 });
 
@@ -165,6 +264,15 @@ function setupReveal() {
     return;
   }
 
+  // Keep the page visible by default. Enable the reveal effect only after
+  // the observer is ready, and preserve visibility for content already onscreen.
+  revealItems.forEach((item) => {
+    const rect = item.getBoundingClientRect();
+    if (rect.bottom > 0 && rect.top < window.innerHeight) {
+      item.classList.add("is-inview");
+    }
+  });
+
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       entry.target.classList.toggle("is-inview", entry.isIntersecting);
@@ -172,6 +280,7 @@ function setupReveal() {
   }, { threshold: 0.12, rootMargin: "0px 0px -4% 0px" });
 
   revealItems.forEach((item) => observer.observe(item));
+  document.documentElement.classList.add("reveal-active");
 }
 setupReveal();
 
@@ -313,6 +422,119 @@ document.addEventListener("keydown", handleFirstUserGesture);
 // Try on page load. This succeeds automatically where the browser permits it.
 void startMusic("page-load");
 
+function formatAccountDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "medium",
+    timeStyle: "short"
+  }).format(date);
+}
+
+async function refreshAccountPanel() {
+  if (!accountStatusMessage) return;
+  accountStatusMessage.textContent = "Memeriksa sesi akun...";
+  if (refreshAccountBtn) refreshAccountBtn.disabled = true;
+
+  try {
+    const sessionResponse = await fetch("/api/amv2/session", {
+      method: "GET",
+      headers: { "Accept": "application/json" },
+      cache: "no-store",
+      credentials: "same-origin"
+    });
+    const sessionData = await sessionResponse.json().catch(() => ({}));
+
+    if (sessionResponse.status === 401 || sessionData.authenticated !== true) {
+      accountStateBadge.textContent = "BELUM MASUK";
+      accountStateBadge.classList.remove("is-authenticated");
+      accountEmailNode.textContent = "—";
+      subscriptionStateNode.textContent = "Masuk diperlukan";
+      subscriptionProviderNode.textContent = "—";
+      subscriptionExpiryNode.textContent = "—";
+      logoutBtn.disabled = true;
+      accountStatusMessage.textContent = "Belum ada sesi aktif. Gunakan login cepat atau mode manual untuk masuk.";
+      return;
+    }
+    if (!sessionResponse.ok || sessionData.status !== true || !sessionData.user) {
+      throw new Error(sessionData.message || "Status sesi belum dapat diperiksa.");
+    }
+
+    accountStateBadge.textContent = "AUTHENTICATED";
+    accountStateBadge.classList.add("is-authenticated");
+    accountEmailNode.textContent = sessionData.user.email || "Email terverifikasi";
+    logoutBtn.disabled = false;
+    setFlowStep(3);
+    setActivityState("ACCOUNT READY");
+
+    const subscriptionResponse = await fetch("/api/amv2/subscription", {
+      method: "GET",
+      headers: { "Accept": "application/json" },
+      cache: "no-store",
+      credentials: "same-origin"
+    });
+    const subscriptionData = await subscriptionResponse.json().catch(() => ({}));
+
+    if (subscriptionResponse.ok && subscriptionData.status === true && subscriptionData.subscription) {
+      const item = subscriptionData.subscription;
+      const stateLabels = {
+        active: "AKTIF",
+        not_verified: "BELUM DIVERIFIKASI",
+        expired: "KEDALUWARSA",
+        canceled: "DIBATALKAN",
+        revoked: "DICABUT"
+      };
+      subscriptionStateNode.textContent = stateLabels[item.state] || String(item.state || "TIDAK DIKETAHUI").toUpperCase();
+      subscriptionProviderNode.textContent = item.provider || "Belum tercatat";
+      subscriptionExpiryNode.textContent = formatAccountDate(item.expiresAt);
+      accountStatusMessage.textContent = item.active
+        ? "Sesi akun aktif. Status langganan cocok dengan entitlement yang tercatat."
+        : "Sesi akun aktif. Belum ada entitlement langganan aktif yang terverifikasi pada database.";
+    } else {
+      subscriptionStateNode.textContent = "TIDAK TERSEDIA";
+      subscriptionProviderNode.textContent = "—";
+      subscriptionExpiryNode.textContent = "—";
+      accountStatusMessage.textContent = "Akun berhasil masuk, tetapi status langganan belum dapat diperiksa.";
+    }
+  } catch (error) {
+    accountStatusMessage.textContent = error.message || "Status akun belum dapat dimuat.";
+  } finally {
+    if (refreshAccountBtn) refreshAccountBtn.disabled = false;
+  }
+}
+
+refreshAccountBtn?.addEventListener("click", refreshAccountPanel);
+
+logoutBtn?.addEventListener("click", async () => {
+  logoutBtn.disabled = true;
+  logoutBtn.textContent = "Keluar...";
+  accountStatusMessage.textContent = "Mengakhiri sesi Jostycoon...";
+  try {
+    const response = await fetch("/api/amv2/logout", {
+      method: "POST",
+      headers: { "Accept": "application/json" },
+      cache: "no-store",
+      credentials: "same-origin"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.status !== true) {
+      throw new Error(data.message || "Sesi belum dapat diakhiri.");
+    }
+    try { await signOutFirebaseClient(); } catch (_) {}
+    setFlowStep(1);
+    setActivityState("READY");
+    addActivity("logout", "Sesi akun telah diakhiri.");
+    await refreshAccountPanel();
+    accountStatusMessage.textContent = "Anda telah keluar dari akun Jostycoon.";
+  } catch (error) {
+    accountStatusMessage.textContent = error.message || "Logout gagal. Coba lagi.";
+    logoutBtn.disabled = false;
+  } finally {
+    logoutBtn.textContent = "Keluar akun";
+  }
+});
+
 async function refreshApiStatus() {
   if (!apiStatus) return;
   try {
@@ -325,14 +547,15 @@ async function refreshApiStatus() {
     const data = await response.json();
     if (!response.ok || data.status !== true) throw new Error("Status API tidak tersedia.");
     if (data.providerConfigured) {
-      apiStatus.textContent = "NEON + RESEND: READY";
-      apiStatus.title = "Database Neon dan pengiriman email Resend terkonfigurasi."
-    } else if (data.databaseConfigured || data.emailConfigured || data.appConfigured || data.secretConfigured) {
-      apiStatus.textContent = "NEON + RESEND: PARTIAL";
-      apiStatus.title = "Sebagian konfigurasi Neon atau Resend belum lengkap.";
+      apiStatus.textContent = "FIREBASE + NEON: READY";
+      apiStatus.title = "Firebase Authentication dan sesi database Neon terkonfigurasi.";
+    } else if (data.firebaseWebConfigured || data.firebaseAdminConfigured ||
+               data.databaseConfigured || data.appConfigured || data.secretConfigured) {
+      apiStatus.textContent = "FIREBASE + NEON: PARTIAL";
+      apiStatus.title = "Sebagian konfigurasi Firebase atau Neon belum lengkap.";
     } else {
-      apiStatus.textContent = "NEON + RESEND: SETUP";
-      apiStatus.title = "Lengkapi DATABASE_URL, RESEND_API_KEY, MAIL_FROM, APP_BASE_URL, dan AUTH_TOKEN_SECRET di Vercel.";
+      apiStatus.textContent = "FIREBASE + NEON: SETUP";
+      apiStatus.title = "Lengkapi Firebase Web, Firebase Admin, DATABASE_URL, APP_BASE_URL, dan AUTH_TOKEN_SECRET di Vercel.";
     }
   } catch (_) {
     apiStatus.textContent = "AUTH STATUS: UNKNOWN";
@@ -340,6 +563,7 @@ async function refreshApiStatus() {
   }
 }
 void refreshApiStatus();
+void refreshAccountPanel();
 
 window.addEventListener("pageshow", () => {
   if (musicPreference === "on" && !isMusicActuallyOn()) {
