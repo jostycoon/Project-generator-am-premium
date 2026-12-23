@@ -23,4 +23,14 @@ assert.match(js,/function isMusicActuallyOn\(\)/);
 assert.match(js,/musicToggle\.dataset\.audioState = playing \? "on" : "off"/);
 console.log("Passed frontend, callback, and asset checks.");
 
-assert.match(client,/export async function signOutFirebaseClient/);
+assert.match(js,/refreshAccountPanel/);
+assert.match(js,/\\/api\\/amv2\\/subscription/);
+assert.match(js,/\\/api\\/amv2\\/logout/);
+assert.match(js,/addActivity/);
+assert.match(html,/id="manualModeBtn"/);
+assert.match(html,/id="autoLog"/);
+assert.match(html,/id="accountEmail"/);
+assert.match(html,/property="og:image" content="\\/assets\\/og-jostycoon\\.jpg"/);
+assert.match(html,/name="twitter:image" content="\\/assets\\/og-jostycoon\\.jpg"/);
+assert.match(firebaseClient,/export async function signOutFirebaseClient/);
+
