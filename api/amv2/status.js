@@ -1,22 +1,28 @@
-// api/amv2/status.js
-const { sendJson } = require('../../lib/response');
+"use strict";
+
+const { readSupabaseConfig } = require("../../lib/supabase-auth");
+const { sendJson } = require("../../lib/response");
 
 module.exports = async function handler(req, res) {
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
-    return sendJson(res, 405, { status: false, message: 'Method tidak diizinkan.' });
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return sendJson(res, 405, {
+      status: false,
+      message: "Method tidak diizinkan."
+    });
   }
 
-  const ready = typeof fetch === 'function';
+  const config = readSupabaseConfig();
+  const ready = config.ok && typeof fetch === "function";
 
   return sendJson(res, 200, {
     status: true,
-    provider: 'alight-motion-direct',
-    providerConfigured: ready,
-    sendConfigured: ready,
-    verifyConfigured: ready,
+    provider: "supabase",
+    providerConfigured: Boolean(ready),
+    sendConfigured: Boolean(ready),
+    verifyConfigured: Boolean(ready),
     message: ready
-      ? 'Backend aktivasi AM Premium siap digunakan.'
-      : 'Runtime tidak mendukung fetch. Pastikan Node.js 18+.'
+      ? "Supabase Auth siap digunakan."
+      : "Konfigurasi Supabase Auth belum lengkap."
   });
 };
