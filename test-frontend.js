@@ -22,3 +22,5 @@ assert.match(js,/void startMusic\("page-load"\)/);
 assert.match(js,/function isMusicActuallyOn\(\)/);
 assert.match(js,/musicToggle\.dataset\.audioState = playing \? "on" : "off"/);
 console.log("Passed frontend, callback, and asset checks.");
+
+assert.match(client,/export async function signOutFirebaseClient/);
