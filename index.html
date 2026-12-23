@@ -28,21 +28,18 @@
 
   <div class="page-shell">
     <header class="topbar wrap" data-reveal>
-      <a class="brand" href="/" aria-label="Jostycoon Account Access">
+      <a class="brand" href="/" aria-label="Jostycoon Account Portal">
         <span class="brand-mark">J</span>
-        <span class="brand-copy">
-          <strong>JOSTYCOON</strong>
-          <small>ACCOUNT PORTAL</small>
-        </span>
+        <span class="brand-copy"><strong>JOSTYCOON</strong><small>ACCOUNT PORTAL</small></span>
       </a>
       <span class="top-tag"><i></i> SECURE ACCESS</span>
     </header>
 
     <main class="wrap">
       <section class="intro-panel" data-reveal>
-        <div class="eyebrow">JOSTYCOON / ACCOUNT ACCESS</div>
-        <h1>MASUK KE <em>JOSTYCOON</em></h1>
-        <p>Gunakan tautan masuk yang dikirim ke email Anda. Tidak perlu membagikan kata sandi atau kode pribadi kepada siapa pun.</p>
+        <div class="intro-kicker">JOSTYCOON / AUTHENTICATION SERVICE</div>
+        <h1>ACCOUNT <em>ACCESS</em></h1>
+        <p>Masuk menggunakan tautan email pribadi. Verifikasi akan diselesaikan otomatis saat tautan dibuka, tanpa perlu membagikan kode atau kata sandi.</p>
         <div class="intro-status">
           <span class="status-led" aria-hidden="true"></span>
           <span id="apiStatus" role="status" aria-live="polite">MEMERIKSA LAYANAN</span>
@@ -52,86 +49,122 @@
       <section id="console" class="auth-workspace">
         <div class="section-heading" data-reveal>
           <div>
-            <span class="eyebrow">AUTHENTICATION FLOW</span>
-            <h2>Verifikasi akun</h2>
+            <span class="eyebrow">QUICK ACCESS / MANUAL ACCESS</span>
+            <h2>Masuk ke akun</h2>
           </div>
-          <span class="flow-version">EMAIL LINK · JOSTYCOON</span>
+          <span class="flow-version">FIREBASE + NEON</span>
         </div>
 
-        <nav class="flow-steps" aria-label="Tahapan autentikasi">
+        <nav class="flow-steps" aria-label="Tahapan masuk akun">
           <div class="flow-step is-active" data-flow-step="1" aria-current="step">
-            <span class="flow-number">01</span>
-            <span class="flow-label">EMAIL</span>
+            <span class="flow-number">01</span><span class="flow-label">EMAIL</span>
           </div>
           <div class="flow-step" data-flow-step="2">
-            <span class="flow-number">02</span>
-            <span class="flow-label">INBOX</span>
+            <span class="flow-number">02</span><span class="flow-label">INBOX</span>
           </div>
           <div class="flow-step" data-flow-step="3">
-            <span class="flow-number">03</span>
-            <span class="flow-label">ACCOUNT</span>
+            <span class="flow-number">03</span><span class="flow-label">ACCOUNT</span>
           </div>
         </nav>
 
-        <div class="form-grid">
-          <article class="glass-panel auth-card" aria-labelledby="send-title">
-            <div class="card-topline">
-              <span class="step-label">STEP 01 / EMAIL</span>
-              <span class="card-index" aria-hidden="true">01</span>
+        <section class="glass-panel quick-panel" aria-labelledby="quick-title">
+          <div class="card-topline">
+            <span class="step-label">ONE-CLICK EMAIL LINK</span>
+            <span class="card-index" aria-hidden="true">01</span>
+          </div>
+          <h3 id="quick-title">Login cepat</h3>
+          <p class="panel-hint">Masukkan email milik Anda. Firebase akan mengirim tautan masuk, lalu akun diverifikasi otomatis ketika tautan dibuka.</p>
+
+          <label for="email">Email akun</label>
+          <div class="email-row">
+            <input id="email" type="email" maxlength="254" autocomplete="email" placeholder="nama@email.com">
+            <button id="sendBtn" class="button button-primary" type="button">Kirim link <span aria-hidden="true">→</span></button>
+          </div>
+
+          <div id="sendStatus" class="status-box" role="status" aria-live="polite">
+            Siap mengirim tautan masuk. Gunakan alamat email yang bisa Anda buka.
+          </div>
+
+          <div id="autoProg" class="activity-panel" aria-live="polite">
+            <div class="activity-heading">
+              <span>PROCESS LOG</span>
+              <span id="activityState" class="activity-state">READY</span>
             </div>
-            <h3 id="send-title">Masukkan email</h3>
-            <p class="panel-hint">Kirim tautan masuk pribadi ke alamat email yang Anda miliki.</p>
-
-            <label for="email">Alamat email</label>
-            <input id="email" type="email" maxlength="254" autocomplete="email" placeholder="nama@email.com" data-reveal>
-
-            <button id="sendBtn" class="button button-primary full-button" type="button">
-              Kirim tautan masuk <span aria-hidden="true">→</span>
-            </button>
-
-            <div id="sendStatus" class="status-box" role="status" aria-live="polite">
-              Tautan masuk akan dikirim oleh Firebase Authentication. Periksa inbox dan folder spam.
+            <div id="autoLog" class="activity-log">
+              <div class="log-entry"><span class="log-step">• SYSTEM</span><span>Menunggu alamat email.</span></div>
             </div>
-          </article>
+          </div>
 
-          <article class="glass-panel auth-card verify-panel" aria-labelledby="verify-title">
-            <div class="card-topline">
-              <span class="step-label">STEP 02 / VERIFY</span>
-              <span class="card-index" aria-hidden="true">02</span>
+          <div class="mode-switch">
+            <span>Ingin memasukkan tautan sendiri?</span>
+            <button id="manualModeBtn" class="text-action" type="button" aria-expanded="false" aria-controls="manualPanel">Buka mode manual ↗</button>
+          </div>
+        </section>
+
+        <section id="manualPanel" class="glass-panel manual-panel is-hidden" aria-labelledby="manual-title">
+          <div class="card-topline">
+            <span class="step-label manual-label">MANUAL MODE</span>
+            <span class="card-index" aria-hidden="true">02</span>
+          </div>
+          <h3 id="manual-title">Verifikasi tautan sendiri</h3>
+          <p class="panel-hint">Gunakan mode ini bila Anda perlu menempelkan tautan Firebase secara manual. Tautan hanya diproses untuk akun yang emailnya cocok.</p>
+
+          <label for="verifyEmail">Email penerima</label>
+          <input id="verifyEmail" type="email" maxlength="254" autocomplete="email" placeholder="nama@email.com">
+
+          <label for="magicLink">Tautan email</label>
+          <textarea id="magicLink" rows="3" maxlength="12000" placeholder="Tempel tautan Firebase di sini…" spellcheck="false"></textarea>
+
+          <button id="verifyBtn" class="button button-secondary full-button" type="button">Verifikasi akun <span aria-hidden="true">→</span></button>
+          <div id="verifyStatus" class="status-box result-box" role="status" aria-live="polite">Hasil verifikasi akan ditampilkan di sini.</div>
+        </section>
+
+        <section id="autoResult" class="glass-panel account-panel" aria-labelledby="account-panel-title">
+          <div class="card-topline">
+            <span class="step-label">ACCOUNT OVERVIEW</span>
+            <span id="accountStateBadge" class="state-badge">BELUM MASUK</span>
+          </div>
+          <h3 id="account-panel-title">Status akun</h3>
+          <div class="account-grid">
+            <div class="account-stat">
+              <span class="stat-label">EMAIL AKUN</span>
+              <strong id="accountEmail">—</strong>
             </div>
-            <h3 id="verify-title">Verifikasi tautan</h3>
-            <p class="panel-hint">Buka tautan dari email untuk melanjutkan otomatis. Kolom manual ini menjadi pilihan cadangan.</p>
-
-            <label for="verifyEmail">Email penerima</label>
-            <input id="verifyEmail" type="email" maxlength="254" autocomplete="email" placeholder="nama@email.com" data-reveal>
-
-            <label for="magicLink">Tautan verifikasi (opsional)</label>
-            <textarea id="magicLink" rows="3" maxlength="12000" placeholder="Tempel tautan Firebase di sini bila diperlukan…" spellcheck="false" data-reveal></textarea>
-
-            <button id="verifyBtn" class="button button-secondary full-button" type="button">
-              Verifikasi akun <span aria-hidden="true">→</span>
-            </button>
-
-            <div id="verifyStatus" class="status-box result-box" role="status" aria-live="polite">
-              Status hasil verifikasi akun akan tampil di sini.
+            <div class="account-stat">
+              <span class="stat-label">STATUS LANGGANAN</span>
+              <strong id="subscriptionState">Belum diverifikasi</strong>
             </div>
-          </article>
-        </div>
+            <div class="account-stat">
+              <span class="stat-label">PROVIDER</span>
+              <strong id="subscriptionProvider">—</strong>
+            </div>
+            <div class="account-stat">
+              <span class="stat-label">BERLAKU SAMPAI</span>
+              <strong id="subscriptionExpiry">—</strong>
+            </div>
+          </div>
+          <div id="accountStatusMessage" class="status-box account-message" role="status" aria-live="polite">
+            Masuk untuk melihat informasi akun dan status langganan yang tercatat secara resmi.
+          </div>
+          <div class="account-actions">
+            <button id="refreshAccountBtn" class="button button-secondary" type="button">Perbarui status</button>
+            <button id="logoutBtn" class="button button-quiet" type="button" disabled>Keluar akun</button>
+          </div>
+        </section>
 
-        <div class="workflow-note" data-reveal>
+        <section class="workflow-note" data-reveal>
           <span class="note-mark" aria-hidden="true">i</span>
-          <p><strong>Catatan keamanan.</strong> Tahapan ini hanya memverifikasi akun dan membuat sesi Jostycoon. Status langganan Alight Motion merupakan informasi terpisah dan hanya dapat dibaca dari integrasi resmi yang berwenang.</p>
-        </div>
+          <p><strong>Info keamanan.</strong> Jostycoon hanya membuat sesi akun setelah Firebase memverifikasi email. Status langganan ditampilkan berdasarkan catatan entitlement yang diperoleh melalui integrasi resmi dan tidak diaktifkan oleh halaman ini.</p>
+        </section>
       </section>
     </main>
 
     <footer class="footer wrap" data-reveal>
       <span>© 2026 Jostycoon Project</span>
-      <span>ACCOUNT ACCESS · V1.12</span>
+      <span>ACCOUNT PORTAL · V1.13</span>
     </footer>
   </div>
 
-  <!-- Dipertahankan agar modul jam lama tetap kompatibel tanpa menampilkan kartu jam dunia. -->
   <div id="clockGrid" class="clock-engine" aria-hidden="true"></div>
 
   <section class="bottom-controls" aria-label="Kontrol waktu dan musik">
@@ -151,6 +184,6 @@
     <audio id="yukiAudio" src="./assets/yuki-ambient.mp3" preload="auto" autoplay loop></audio>
   </section>
 
-  <script type="module" src="./script.js?v=1.13.0-auth-flow"></script>
+  <script type="module" src="./script.js?v=1.14.0-quick-manual-status"></script>
 </body>
 </html>
