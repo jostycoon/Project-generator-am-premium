@@ -105,3 +105,13 @@ export function getStoredFirebaseEmail() {
   try { return window.localStorage.getItem(EMAIL_STORAGE_KEY) || ""; }
   catch (_) { return ""; }
 }
+
+
+export async function signOutFirebaseClient() {
+  try {
+    const client = await getFirebaseClient();
+    await client.authSdk.signOut(client.auth);
+  } finally {
+    try { window.localStorage.removeItem(EMAIL_STORAGE_KEY); } catch (_) {}
+  }
+}
