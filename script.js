@@ -8,6 +8,18 @@ const verifyBtn = document.querySelector("#verifyBtn");
 const sendStatus = document.querySelector("#sendStatus");
 const verifyStatus = document.querySelector("#verifyStatus");
 
+const flowStepNodes = [...document.querySelectorAll("[data-flow-step]")];
+function setFlowStep(activeStep) {
+  flowStepNodes.forEach((node) => {
+    const step = Number(node.dataset.flowStep);
+    node.classList.toggle("is-active", step === activeStep);
+    node.classList.toggle("is-done", step < activeStep);
+    if (step === activeStep) node.setAttribute("aria-current", "step");
+    else node.removeAttribute("aria-current");
+  });
+}
+setFlowStep(1);
+
 function validEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 254;
 }
@@ -62,6 +74,7 @@ sendBtn.addEventListener("click", async () => {
   sendStatus.textContent = "Menghubungi Firebase Authentication...";
   try {
     await requestFirebaseEmailLink(email);
+    setFlowStep(2);
     verifyEmailEl.value = email;
     sendStatus.textContent =
       "Firebase telah mengirim tautan masuk ke email Anda. Buka inbox dan folder spam untuk melanjutkan.";
@@ -91,6 +104,7 @@ verifyBtn.addEventListener("click", async () => {
   verifyStatus.textContent = "Memverifikasi tautan Firebase...";
   try {
     const data = await completeFirebaseEmailLink(email, magicLink);
+    setFlowStep(3);
     verifyStatus.textContent = data.message || "Akun berhasil diverifikasi dan sesi Jostycoon dibuat.";
     linkEl.value = "";
   } catch (error) {
