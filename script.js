@@ -251,43 +251,47 @@
       updateMusicState();
       return true;
     } catch (_) {
+      // Browser may block autoplay with sound. The speaker button remains
+      // available as an explicit, user-initiated play control.
       updateMusicState();
       return false;
     }
-  }
-
-  function handleFirstUserGesture(event) {
-    if (
-      musicToggle &&
-      event.target &&
-      (event.target === musicToggle || musicToggle.contains(event.target))
-    ) {
-      return;
-    }
-
-    if (!isMusicActuallyOn()) void startMusic();
   }
 
   function setupMusic() {
     if (!audio || !musicToggle) return;
 
     audio.loop = true;
+    audio.autoplay = true;
+
     audio.addEventListener("play", updateMusicState);
     audio.addEventListener("pause", updateMusicState);
     audio.addEventListener("ended", updateMusicState);
     audio.addEventListener("volumechange", updateMusicState);
-    musicToggle.addEventListener("click", function () {
+
+    // Only the speaker button controls playback after the initial autoplay
+    // attempt. Other page buttons must never restart music after it is paused.
+    musicToggle.addEventListener("click", async function () {
       if (isMusicActuallyOn()) {
         audio.pause();
         updateMusicState();
-      } else {
-        void startMusic();
+        return;
       }
+
+      await startMusic();
     });
 
-    document.addEventListener("pointerdown", handleFirstUserGesture, { passive: true });
     updateMusicState();
+
+    // One autoplay attempt per page visit. A reload or a new visit initializes
+    // the audio again; clicking other buttons during this visit does not retry.
     void startMusic();
+
+    // A page restored from the browser's back/forward cache is a new return
+    // to this page, so it may try autoplay again.
+    window.addEventListener("pageshow", function (event) {
+      if (event.persisted) void startMusic();
+    });
   }
 
   function init() {
